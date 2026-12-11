@@ -10,7 +10,6 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<!-- DEPLOY STEP: replace the two placeholder URLs below with the live absolute URL before zipping -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Studio Web 3D · On met votre marque en relief">
 <meta property="og:description" content="Des sites web en 3D où vos clients entrent au lieu de défiler. Prix fixe, date fixe, tout est à vous.">
@@ -20,6 +19,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Studio Web 3D : on met votre marque en relief">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://studioweb3d.com/">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://studioweb3d.com/#studio","name":"Studio Web 3D","url":"https://studioweb3d.com/","logo":"https://studioweb3d.com/icon-512.png","image":"https://studioweb3d.com/assets/og-image.jpg","slogan":"On met votre marque en relief.","description":"Des sites web en 3D où vos clients entrent au lieu de défiler.","sameAs":["https://www.instagram.com/studioweb3d/"],"contactPoint":{"@type":"ContactPoint","contactType":"sales","telephone":"+2250575179393","availableLanguage":["fr","en"]}},{"@type":"WebSite","@id":"https://studioweb3d.com/#site","name":"Studio Web 3D","url":"https://studioweb3d.com/","inLanguage":["fr","en"],"publisher":{"@id":"https://studioweb3d.com/#studio"}}]}</script>
+<link rel="preload" as="image" href="assets/hero-poster-m.jpg" fetchpriority="high" media="(orientation: portrait) and (max-width: 1024px) and (prefers-reduced-motion: no-preference)">
+<link rel="preload" as="image" href="assets/hero-poster.jpg" fetchpriority="high" media="(orientation: landscape) and (min-height: 561px) and (prefers-reduced-motion: no-preference), (min-width: 1025px) and (min-height: 561px) and (prefers-reduced-motion: no-preference)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono&family=Instrument+Sans:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -27,7 +30,7 @@
 :root{
   --film:#140F0D;--film-2:#1E1713;--canvas:#F3EBDF;--panel:#EADFCF;
   --ink:#140F0D;--ink-2:#5E5046;--cream:#F3EBDF;--cream-2:#B8A796;
-  --brass:#C9955A;--brass-hover:#D9A86B;--brass-muted:rgba(201,149,90,.18);
+  --brass:#C9955A;--brass-hover:#D9A86B;--brass-muted:rgba(201,149,90,.18);--brass-ink:#85571F; /* brass for small type on cream */
   --glass:#E6E9EA;--line:#DCCFBE;--line-strong:#B9A892;--line-dark:#2E2520;--line-dark-strong:#5A4A3E;
   --ease:cubic-bezier(.22,1,.36,1);--ease-io:cubic-bezier(.65,0,.35,1);
   --tshadow:0 1px 2px rgba(10,6,4,.9),0 3px 14px rgba(10,6,4,.7),0 12px 48px rgba(10,6,4,.75);
@@ -92,6 +95,7 @@ body.zone-cream .ll .read{color:var(--ink-2);background:rgba(243,235,223,.7);bor
 body.zone-cream .nav{color:var(--ink);background:rgba(243,235,223,.72);border-bottom-color:rgba(220,207,190,.7)}
 .brand{display:flex;align-items:center;gap:9px;text-decoration:none;margin-right:auto;--mk-back:#80796F;--mk-mid:#C9C1B5;--mk-front:#C9955A;--mk-accent:#C9955A}
 .brand svg{height:30px;flex:none;display:block}
+@media (pointer:coarse){.brand{min-width:44px;min-height:44px}}
 .brand .bm{width:29.75px}.brand .bw{width:116.83px}
 body.zone-cream .nav .brand{--mk-back:#9B9491;--mk-mid:#48413F;--mk-accent:var(--ink)}
 .nav .cta-nav{white-space:nowrap}
@@ -99,7 +103,7 @@ body.zone-cream .nav .brand{--mk-back:#9B9491;--mk-mid:#48413F;--mk-accent:var(-
 .nav .links a{font-size:14px;text-decoration:none;opacity:.85;transition:opacity .3s var(--ease)}
 .nav .links a:hover{opacity:1}
 .lang{display:flex;border:1px solid currentColor;border-radius:999px;padding:3px;opacity:.9}
-.lang button{all:unset;cursor:pointer;font:400 12px/1 var(--f-mono);letter-spacing:.1em;padding:7px 10px;border-radius:999px;color:inherit;opacity:.6;transition:background-color .3s var(--ease),opacity .3s var(--ease)}
+.lang button{all:unset;cursor:pointer;font:400 12px/1 var(--f-mono);letter-spacing:.1em;padding:7px 10px;border-radius:999px;color:inherit;opacity:.75;transition:background-color .3s var(--ease),opacity .3s var(--ease)}
 .lang button[aria-pressed="true"]{background:currentColor;opacity:1}
 .lang button[aria-pressed="true"] span{color:var(--film)}
 body.zone-cream .lang button[aria-pressed="true"] span{color:var(--cream)}
@@ -107,36 +111,44 @@ body.zone-cream .lang button[aria-pressed="true"] span{color:var(--cream)}
 @media (pointer:coarse){.lang button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:0 8px}}
 @media (max-width:980px){.nav .links{display:none}.nav{gap:12px}}
 @media (max-width:560px){.brand .bw{display:none}.nav .cta-nav{padding:11px 14px}.nav{padding:12px var(--gutter)}}
+/* narrow phones: the bar holds the logo, the language switch and the button down to 320 px */
+@media (max-width:399px){.nav{gap:8px}.nav .cta-nav{padding:11px 12px}}
+@media (pointer:coarse) and (max-width:399px){.lang button{min-width:28px}}
+@media (max-width:359px){.nav{gap:6px}.nav .cta-nav{padding:11px 10px}.lang button{padding-left:6px;padding-right:6px}}
+@media (pointer:coarse) and (max-width:359px){.lang button{min-width:calc((100vw - 320px)*.38 + 16px)}} /* 29 px wide at 320, 44 at 360 */
 
 /* hero */
 .hero{position:relative;height:580vh;z-index:1;background:var(--film);color:var(--cream)}
 .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--film)}
-.poster{position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat}
+.poster{position:absolute;inset:0;background-image:var(--poster,none);background-position:center;background-size:cover;background-repeat:no-repeat}
 .hero video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s var(--ease);transform:translateZ(0);will-change:transform}
 .stage.video-ready video{opacity:1}
 .stage.video-failed video{display:none}
 .scrim{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 120% 90% at 50% 45%,rgba(10,6,4,0) 35%,rgba(10,6,4,.55) 100%)}
 .band{position:absolute;top:50%;z-index:3;isolation:isolate;width:min(36vw,560px);transform:translateY(-50%);text-shadow:var(--tshadow);opacity:0;pointer-events:none;--k:0}
 .band.on{pointer-events:auto}
-.band.l{left:var(--gutter)}
+.band.l{left:var(--gutter);width:calc(var(--dark-l) - var(--gutter))}
 .band.r{right:calc(var(--gutter) + 18px)}
 .band.c{left:50%;transform:translate(-50%,-50%);text-align:center;width:min(60vw,880px)}
 .band.c h2,.band.c .sub{margin-left:auto;margin-right:auto}
 .band.c h2{max-width:none;text-wrap:balance}
 .band.c [data-fx="approach"] .w{transform-origin:50% 100%}
-.band.settle{top:auto;bottom:11vh;transform:none;width:min(36vw,520px)}
+/* Every caption is light and stands on a dark part of the film. The film is 16:9 and fills the stage (cover), so its dark
+   left side ends at 36% of a wide window and nearer the centre line of a squarer one: --dark-l follows it, the three
+   left captions are never wider, and their type shrinks with it so no line breaks onto the lit sheet. */
+.stage{--dark-l:min(36vw,calc(50vw - 24vh))}
+.band.l h1{font-size:clamp(40px,min(7.6vw,calc((var(--dark-l) - var(--gutter))/3.3)),124px)}
+.band.l.depth h2{font-size:clamp(30px,calc((var(--dark-l) - var(--gutter))/6),84px);max-width:none}
+/* the third caption is narrow: it stands in the dark doorway between the lit panels */
+.band.c.door{left:51%;width:min(27vw,440px)}
+.band.c.door h2{font-size:clamp(34px,4.3vw,72px);line-height:1.02}
+.band.settle{top:auto;bottom:11vh;transform:none}
+.band.settle .row{width:max-content;max-width:calc(100% + 24px)}
 .band::before{content:"";position:absolute;inset:-36% -32%;z-index:-1;pointer-events:none;opacity:calc(.25 + .75*var(--k,1));background:radial-gradient(ellipse 60% 56% at 50% 50%,rgba(10,6,4,var(--sa,.66)) 0%,rgba(10,6,4,calc(var(--sa,.66)*.66)) 46%,rgba(10,6,4,0) 76%)}
-.band .kick{font:400 12px/1.4 var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:var(--cream-2);opacity:clamp(0,var(--k)*2,1);margin-bottom:20px;width:max-content;max-width:100%}
-/* ink bands: the words sit on the lit glass, dark ink with a soft cream halo */
-.band.ink{color:var(--ink);text-shadow:0 0 2px rgba(243,235,223,.6),0 2px 12px rgba(243,235,223,.55),0 8px 40px rgba(243,235,223,.5)}
-.band.ink::before{inset:-44px -56px;border-radius:48px;background:rgba(243,235,223,var(--sa,.56));filter:blur(40px)}
-.band.ink .sub,.band.ink.settle .sub{color:var(--ink)}
-.band.ink .em{color:#58330F}
-.band.ink .btn.ghost{border-color:rgba(20,15,13,.6);color:var(--ink);background:rgba(243,235,223,.35)}
-.band.ink .btn.ghost:hover{border-color:var(--ink);background:rgba(243,235,223,.6)}
+.band .kick{font:400 12px/1.4 var(--f-mono);letter-spacing:.18em;text-transform:uppercase;color:var(--cream-2);opacity:clamp(0,var(--k)*2,1);margin-bottom:20px;width:max-content;max-width:100%;text-wrap:balance}
 .band h1{font-size:clamp(52px,7.6vw,124px);line-height:.98;max-width:9ch}
 .band h2{font-size:clamp(40px,5.4vw,86px);line-height:1;max-width:11ch}
-.band.settle h2{font-size:clamp(36px,4.1vw,64px);max-width:none;text-wrap:balance}
+.band.settle h2{font-size:clamp(30px,calc((var(--dark-l) - var(--gutter))/7.6),64px);max-width:none;text-wrap:balance}
 .band .em{color:var(--brass);font-style:italic;white-space:nowrap}
 .band .sub{margin-top:22px;font-size:clamp(17px,1.35vw,21px);line-height:1.5;color:var(--cream);max-width:30ch;--ks:clamp(0,(var(--k) - .4)*2.5,1);opacity:var(--ks);transform:translateY(calc((1 - var(--ks))*10px))}
 .band.settle .sub{max-width:32ch;font-size:clamp(16px,1.2vw,18px);color:var(--cream-2);--ks:clamp(0,(var(--k) - .66)*4,1)}
@@ -158,7 +170,7 @@ body.zone-cream .lang button[aria-pressed="true"] span{color:var(--cream)}
 .cue{position:absolute;left:50%;bottom:26px;z-index:4;display:none;flex-direction:column;align-items:center;gap:10px;transform:translateX(-50%);color:var(--brass);pointer-events:none}
 .cue .ring{width:40px;height:40px;transform:rotate(-90deg)}
 .cue .ring circle{transition:stroke-dashoffset .2s linear}
-.cue .lbl{font:400 11px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--cream-2);background:rgba(20,15,13,.55);border:1px solid rgba(90,74,62,.45);padding:6px 10px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.cue .lbl{font:400 11px/1 var(--f-mono);letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;color:var(--cream-2);background:rgba(20,15,13,.55);border:1px solid rgba(90,74,62,.45);padding:6px 10px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .cue .chev{display:none;width:18px;height:18px;animation:chev 2.4s var(--ease-io) infinite;animation-delay:-.6s}
 .cue.loaded,.cue.failed{display:flex}
 .cue.loaded .chev,.cue.failed .chev{display:block}
@@ -171,24 +183,36 @@ body.zone-cream .lang button[aria-pressed="true"] span{color:var(--cream)}
 .static .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 @media (max-height:560px){.cue{display:none!important}}
 @media (max-width:720px),(orientation:portrait) and (max-width:1024px){
-  .band,.band.l,.band.r,.band.c{left:var(--gutter);right:var(--gutter);width:auto;top:auto;bottom:8vh;transform:none;text-align:left}
+  .stage{--cap-b:max(8vh,88px)}
+  .band,.band.l,.band.r,.band.c,.band.c.door,.band.l.depth{left:var(--gutter);right:var(--gutter);width:auto;top:auto;bottom:var(--cap-b);transform:none;text-align:left}
   .band .kick{display:none}
   .band.c h2,.band.c .sub{margin-left:0;margin-right:0}
-  .band h1{font-size:clamp(44px,12vw,68px)}
-  .band h2,.band.settle h2{font-size:clamp(34px,9.6vw,54px)}
+  .band h1,.band.l h1{font-size:clamp(44px,12vw,68px)}
+  .band h2,.band.settle h2,.band.c.door h2,.band.l.depth h2{font-size:clamp(34px,9.6vw,54px);line-height:1}
   .band .sub,.band.settle .sub{max-width:34ch}
-  .band::before{inset:-28px -22px}
-  .band.ink::before{inset:-30px -26px;filter:blur(28px)}
+  .band.settle .row{width:auto;max-width:none}
+  /* here the captions sit on a shade that rises from the bottom edge and leaves with its caption: between two captions the film shows whole */
+  .band.settle .sub{color:var(--cream)}
+  .band::before{inset:-170px calc(-1*var(--gutter)) calc(-1*var(--cap-b) - 8px);border-radius:0;filter:none;background:linear-gradient(to bottom,rgba(10,6,4,0) 0,rgba(10,6,4,.5) 70px,rgba(10,6,4,.84) 170px,rgba(10,6,4,.9) 270px,rgba(10,6,4,.94) 100%)}
   .cue{bottom:16px}
 }
 
-/* static hero gate: these five queries match the JS GATES exactly */
+/* static hero gate: these two queries match the JS GATES exactly */
 @media (orientation: landscape) and (pointer: coarse) and (max-height: 560px), (prefers-reduced-motion: reduce){
   .hero{height:auto}
   .stage{position:relative;height:100vh;height:100svh;min-height:560px}
   .band,.hero video,.cue,.loader{display:none}
   .static{display:flex}
   .poster{background-image:url("assets/hero-static.jpg")}
+}
+/* a phone held sideways: the whole hero, buttons included, fits the first screen */
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 560px){
+  .stage{min-height:0}
+  .static{padding-bottom:calc(var(--sheet-r) + 18px)}
+  .static .kick{display:none}
+  .static h1{font-size:clamp(32px,12vh,56px);max-width:none}
+  .static .sub{margin-top:8px;font-size:15px;max-width:62ch}
+  .static .row{margin-top:14px}
 }
 @media (prefers-reduced-motion: reduce) and (orientation: portrait) and (max-width: 1024px){
   .poster{background-image:url("assets/hero-static-p.jpg");background-size:auto 128%;background-position:center bottom}
@@ -280,8 +304,8 @@ main{position:relative;z-index:1}
 .hold-lines p:nth-child(2){transition-delay:.35s;font-style:italic}
 .hold-lines p:nth-child(3){transition-delay:.7s;color:var(--brass)}
 .try.done .hold-lines p{opacity:1;transform:none}
-.replay{all:unset;cursor:pointer;margin-top:14px;font:400 12px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);opacity:0;transition:opacity .6s var(--ease) 1.2s;padding:10px}
-.try.done .replay{opacity:1}
+.replay{all:unset;cursor:pointer;margin-top:14px;font:400 12px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-2);opacity:0;visibility:hidden;transition:opacity .4s var(--ease),visibility 0s linear .4s;padding:10px} /* hidden, not only transparent: the keyboard does not stop on it before it shows */
+.try.done .replay{opacity:1;visibility:visible;transition:opacity .6s var(--ease) 1.2s,visibility 0s linear 1.2s}
 .replay:focus-visible{outline:2px solid var(--brass)}
 .try .hold-stage{background:none;border:0;border-radius:0}
 .try .layer.l1,.try .layer.l2,.try .layer.l3 i{box-shadow:0 0 0 1px rgba(243,235,223,.14)}
@@ -298,7 +322,7 @@ main{position:relative;z-index:1}
 .packs.settled .plan{transition-delay:0s!important}
 .plan .name{display:flex;flex-direction:column;gap:12px}
 .plan h3{font-size:clamp(34px,3.4vw,52px);line-height:1}
-.plan .tag{align-self:flex-start;font:400 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brass);border:1px solid rgba(201,149,90,.5);padding:6px 10px;border-radius:999px}
+.plan .tag{align-self:flex-start;font:400 11px/1 var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brass-ink);border:1px solid rgba(133,87,31,.42);padding:6px 10px;border-radius:999px}
 .plan .price{display:flex;flex-direction:column;gap:6px}
 .plan .from{font:400 12px/1 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
 .plan .amt{font:400 clamp(40px,4.6vw,72px)/1 var(--f-display);letter-spacing:-.03em;white-space:nowrap}
@@ -328,7 +352,7 @@ main{position:relative;z-index:1}
 .fig .n{font:400 clamp(56px,6.5vw,96px)/1 var(--f-display);letter-spacing:-.04em}
 .fig .n small{font:400 13px/1 var(--f-mono);letter-spacing:.08em;color:var(--ink-2);margin-left:10px}
 .fig .k{margin-top:8px;font:400 12px/1.5 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
-.method .live{font:400 13px/1.6 var(--f-mono);color:var(--brass);min-height:1.6em}
+.method .live{font:400 13px/1.6 var(--f-mono);color:var(--brass-ink);min-height:1.6em}
 .method .note{color:var(--ink-2);font-size:15px;line-height:1.6;max-width:36ch}
 @media (max-width:900px){.method .grid{grid-template-columns:1fr;gap:48px}}
 
@@ -362,13 +386,29 @@ main{position:relative;z-index:1}
 .field label{font:400 12px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--cream-2)}
 .field input,.field select{width:100%;font:400 clamp(18px,1.4vw,21px)/1.3 var(--f-body);color:var(--cream);background-color:transparent;border:0;border-bottom:1px solid var(--line-dark-strong);border-radius:0;padding:12px 0;transition:border-color .3s var(--ease),box-shadow .3s var(--ease);appearance:none;-webkit-appearance:none}
 .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23B8A796' stroke-width='1.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 2px center;padding-right:30px}
-.field input::placeholder{color:#7E6E60}
+.field input::placeholder{color:#9A8979}
 .field input:hover,.field select:hover{border-bottom-color:var(--cream-2)}
 .field input:focus,.field select:focus{outline:none;border-bottom-color:var(--brass);box-shadow:0 1px 0 0 var(--brass)}
 .field .err{font-size:13px;color:#E8A98C;min-height:0}
 .form .btn{width:auto;margin-top:14px;padding:18px 30px}
 .form .ok{margin-top:16px;font-size:15px;color:var(--brass);min-height:1.4em}
-@media (max-width:900px){.start .wrap{grid-template-columns:1fr;gap:40px}}
+@media (min-width:901px){
+  /* two columns: the picture is sized from the width, not fitted to the section, so its place can be computed.
+     The sheet's right edge (61.4 % of the picture) stops 28 px before the form: the fields stand on the plain dark */
+  .start{--c:min(100% - 2*var(--gutter),1240px);--p:clamp(960px,100%,1900px)}
+  .start-bg{inset:auto;top:50%;left:calc((100% - var(--c))/2 + (var(--c) - 64px)*.55 + 36px - .614*var(--p));width:var(--p);max-width:none;height:auto;transform:translateY(-50%);-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 80%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 80%,transparent 100%)}
+  /* the words that cross the sheet are light enough for its brightest part */
+  .start.dark .lede{color:var(--cream);max-width:36ch}
+  .start .direct{color:var(--cream)}
+  .start .direct a{color:var(--cream);border-bottom-color:var(--brass)}
+}
+@media (max-width:900px){
+  .start{padding-bottom:96px}
+  .start .wrap{grid-template-columns:1fr;gap:40px}
+  /* one column: the glass sheet stays an object behind the heading and the fields stand on the plain dark */
+  .start-bg{height:min(600px,74vh);-webkit-mask-image:linear-gradient(to bottom,#000 45%,transparent 96%);mask-image:linear-gradient(to bottom,#000 45%,transparent 96%)}
+  .start::before{background:linear-gradient(to bottom,var(--film) 0,rgba(20,15,13,.7) 120px,rgba(20,15,13,.76) 420px,var(--film) 620px)}
+}
 
 /* footer */
 .foot{position:relative;z-index:1;padding:56px var(--gutter) 40px;background:var(--film);color:var(--cream);border-top:1px solid var(--line-dark)}
@@ -389,15 +429,6 @@ h1,h2,h3{font-kerning:normal;font-synthesis:none}
 .relief .w{display:inline-block;opacity:0;filter:blur(6px);transform:perspective(520px) translate3d(0,.3em,-40px) rotateX(-68deg);transform-origin:50% 100%;transition:opacity .8s var(--ease),filter 1s var(--ease),transform 1.3s var(--ease);transition-delay:calc(var(--d,0)*110ms + var(--wi,0)*55ms)}
 .in .relief .w{opacity:1;filter:none;transform:perspective(520px) translate3d(0,0,0) rotateX(0deg)}
 .settled .relief .w{transform:none;transition:none}
-
-/* hero: the last caption turns from ink to light as the room goes dark behind it */
-.band.adapt{--dk:0}
-.band.ink.adapt{color:color-mix(in srgb,var(--ink),var(--cream) calc(var(--dk)*100%));text-shadow:0 0 2px color-mix(in srgb,rgba(243,235,223,.6),rgba(10,6,4,.9) calc(var(--dk)*100%)),0 2px 12px color-mix(in srgb,rgba(243,235,223,.55),rgba(10,6,4,.7) calc(var(--dk)*100%)),0 8px 40px color-mix(in srgb,rgba(243,235,223,.5),rgba(10,6,4,.75) calc(var(--dk)*100%))}
-.band.ink.adapt::before{opacity:calc((.25 + .75*var(--k,1))*(1 - var(--dk)))}
-.band.adapt::after{content:"";position:absolute;inset:-36% -32%;z-index:-1;pointer-events:none;opacity:calc(var(--dk)*(.25 + .75*var(--k,1)));background:radial-gradient(ellipse 60% 56% at 50% 50%,rgba(10,6,4,.62) 0%,rgba(10,6,4,.42) 46%,rgba(10,6,4,0) 76%)}
-.band.ink.adapt .sub{color:color-mix(in srgb,var(--ink),var(--cream-2) calc(var(--dk)*100%))}
-.band.ink.adapt .em{color:color-mix(in srgb,#58330F,var(--brass) calc(var(--dk)*100%))}
-.band.ink.adapt .btn.ghost{border-color:color-mix(in srgb,rgba(20,15,13,.6),var(--line-dark-strong) calc(var(--dk)*100%));color:color-mix(in srgb,var(--ink),var(--cream) calc(var(--dk)*100%));background:color-mix(in srgb,rgba(243,235,223,.35),rgba(20,15,13,.35) calc(var(--dk)*100%))}
 
 /* sections are stacked sheets: each change of colour slides over the one before */
 .sheet{z-index:2;margin-top:calc(-1*var(--sheet-r));border-radius:var(--sheet-r) var(--sheet-r) 0 0;box-shadow:0 -26px 50px -30px rgba(10,6,4,.55)}
@@ -463,7 +494,7 @@ html.lenis{scroll-behavior:auto}
     <video id="hero" muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
     <div class="scrim"></div>
 
-    <div class="band l" data-a="0" data-b="0.21" style="--sa:.6">
+    <div class="band l" data-a="0" data-b="0.21" data-la="0" data-lb="0.13" style="--sa:.6">
       <div data-l="fr">
         <p class="kick">Studio Web 3D · Sites web en 3D</p>
         <div class="blurwrap"><h1 class="soft" aria-hidden="true">Une page plate.</h1><h1 class="sharp">Une page plate.</h1></div>
@@ -476,7 +507,7 @@ html.lenis{scroll-behavior:auto}
       </div>
     </div>
 
-    <div class="band c ink" data-a="0.24" data-b="0.49" style="--sa:.58">
+    <div class="band l depth" data-a="0.24" data-b="0.49" data-la="0.17" data-lb="0.40" style="--sa:.62">
       <div data-l="fr">
         <h2 class="split" data-fx="layers">Puis elle prend|de la profondeur.</h2>
         <p class="sub">Lumière, matière, mouvement.</p>
@@ -487,7 +518,7 @@ html.lenis{scroll-behavior:auto}
       </div>
     </div>
 
-    <div class="band c ink" data-a="0.52" data-b="0.77" style="--sa:.58">
+    <div class="band c door" data-a="0.52" data-b="0.77" data-la="0.55" data-lb="0.775" style="--sa:.66">
       <div data-l="fr">
         <h2 class="split" data-fx="approach">Vos clients ne font pas que passer.|Ils entrent.</h2>
         <p class="sub">Et ils restent.</p>
@@ -498,7 +529,7 @@ html.lenis{scroll-behavior:auto}
       </div>
     </div>
 
-    <div class="band l settle ink adapt" data-a="0.80" data-b="1" data-dark="0.9" style="--sa:.6">
+    <div class="band l settle" data-a="0.80" data-b="1" data-la="0.88" data-lb="1" style="--sa:.6">
       <div data-l="fr">
         <h2 class="split" data-fx="rise" data-em="en relief.">On met votre marque|en relief.</h2>
         <p class="sub">Des sites en 3D à prix fixe, livrés à date fixe. Le code, le domaine et l’hébergement sont à votre nom dès le premier jour.</p>
@@ -675,7 +706,7 @@ html.lenis{scroll-behavior:auto}
         <div class="step rv" style="--d:2"><p class="num">03</p><div><h3><span data-l="fr">On met en ligne.</span><span data-l="en" lang="en">We go live.</span></h3><p><span data-l="fr">À la date prévue, rapide sur téléphone, à votre nom.</span><span data-l="en" lang="en">On the agreed date, fast on phones, in your name.</span></p></div></div>
       </div>
       <div class="figs">
-        <div class="fig rv" style="--d:1"><p class="n"><span class="count" data-to="33" id="figPage">33</span><small><span data-l="fr">Ko</span><span data-l="en" lang="en">KB</span></small></p><p class="k"><span data-l="fr">de code pour toute cette page</span><span data-l="en" lang="en">of code for this whole page</span></p></div>
+        <div class="fig rv" style="--d:1"><p class="n"><span class="count" data-to="36" id="figPage">36</span><small><span data-l="fr">Ko</span><span data-l="en" lang="en">KB</span></small></p><p class="k"><span data-l="fr">de code pour toute cette page</span><span data-l="en" lang="en">of code for this whole page</span></p></div>
         <div class="fig rv" style="--d:2"><p class="n"><span class="count" data-to="856" id="figPhone">856</span><small><span data-l="fr">Ko</span><span data-l="en" lang="en">KB</span></small></p><p class="k"><span data-l="fr">pour le film sur téléphone</span><span data-l="en" lang="en">for the phone film</span></p></div>
         <p class="note rv" style="--d:3"><span data-l="fr">Sur téléphone, le film est une version verticale allégée de moins de 1&nbsp;Mo&#8239;: fluide, et léger sur le forfait.</span><span data-l="en" lang="en">On phones, the film is a lighter vertical cut under 1&nbsp;MB: smooth, and easy on the data plan.</span></p>
         <p class="live rv" style="--d:4" id="liveLoad" aria-live="polite"></p>
@@ -728,7 +759,7 @@ html.lenis{scroll-behavior:auto}
       </div>
       <div class="field">
         <label for="fWhat"><span data-l="fr">Ce que vous vendez</span><span data-l="en" lang="en">What you sell</span></label>
-        <input id="fWhat" name="what" type="text" data-ph-fr="Des bijoux faits main à Cocody" data-ph-en="Handmade jewelry in Cocody" placeholder="Des bijoux faits main à Cocody">
+        <input id="fWhat" name="what" type="text" data-ph-fr="Des bijoux faits main" data-ph-en="Handmade jewelry" placeholder="Des bijoux faits main">
       </div>
       <div class="field">
         <label for="fPkg"><span data-l="fr">L’offre qui vous intéresse</span><span data-l="en" lang="en">The package you’re interested in</span></label>
@@ -846,12 +877,37 @@ $$('.sec h2').forEach(h => { h.classList.add('relief'); $$(':scope > [data-l]', 
 /* ---------- hero scrub ---------- */
 const PORTRAIT = matchMedia('(orientation: portrait) and (max-width: 1024px)');
 let VIDEO_URL = 'assets/hero-scrub.mp4', POSTER_URL = 'assets/hero-poster.jpg', VIDEO_BYTES = 4374378;
-function pickSource() { if (PORTRAIT.matches) { VIDEO_URL = 'assets/hero-scrub-m.mp4'; POSTER_URL = 'assets/hero-poster-m.jpg'; VIDEO_BYTES = 867641; } }
+/* The landscape film does not run at the speed of the scroll: it slows while a caption is read and hurries between two,
+   so each caption is read over the part of the film it describes, where that part is dark behind the words.
+   Pairs are [scroll, film], both 0 to 1; the scroll values are the data-la and data-lb of the captions. */
+const CURVE_L = [[0, 0], [0.13, 0.115], [0.17, 0.16], [0.4, 0.325], [0.55, 0.6], [0.775, 0.795], [0.88, 0.965], [1, 1]];
+function monotone(pts) {
+  const n = pts.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d[i] = (pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]);
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+  return s => {
+    let i = 0; while (i < n - 2 && s > pts[i + 1][0]) i++;
+    const h = pts[i + 1][0] - pts[i][0], u = clamp((s - pts[i][0]) / h, 0, 1), u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * pts[i][1] + (u3 - 2 * u2 + u) * h * m[i] + (3 * u2 - 2 * u3) * pts[i + 1][1] + (u3 - u2) * h * m[i + 1];
+  };
+}
+let filmAt = p => p, filmTall = null;
+/* the film that fits the window: the upright cut on a phone or an upright tablet, the wide one everywhere else.
+   The captions keep step with it: data-a and data-b always hold the windows that apply. */
+function pickSource() {
+  filmTall = PORTRAIT.matches;
+  VIDEO_URL = filmTall ? 'assets/hero-scrub-m.mp4' : 'assets/hero-scrub.mp4';
+  POSTER_URL = filmTall ? 'assets/hero-poster-m.jpg' : 'assets/hero-poster.jpg';
+  VIDEO_BYTES = filmTall ? 855488 : 4374378;
+  filmAt = filmTall ? p => p : monotone(CURVE_L);
+  bands.forEach(B => { const d = B.el.dataset, w = filmTall || d.la === undefined ? [B.pa, B.pb] : [d.la, d.lb]; d.a = w[0]; d.b = w[1]; B.a = +w[0]; B.b = +w[1]; });
+}
 const RANGE_VH = 480;
 const EDGE = 20 / RANGE_VH;
 const hero = $('#top'), stage = $('#stage'), video = $('#hero'), poster = $('#poster');
 const cue = $('#cue'), ringFill = $('#ringFill'), loader = $('#loader');
-const bands = $$('.band').map((el, i, arr) => ({ el, a: +el.dataset.a, b: +el.dataset.b, ramp: el.dataset.ramp ? +el.dataset.ramp : null, dark: el.dataset.dark ? +el.dataset.dark : null, first: i === 0, last: i === arr.length - 1, op: -1, k: -1, dk: -1, on: null }));
+const bands = $$('.band').map((el, i, arr) => ({ el, a: +el.dataset.a, b: +el.dataset.b, pa: el.dataset.a, pb: el.dataset.b, ramp: el.dataset.ramp ? +el.dataset.ramp : null, first: i === 0, last: i === arr.length - 1, op: -1, k: -1, on: null }));
 let heroTop = 0, heroRange = 1;
 function measureHero() { heroTop = hero.offsetTop; heroRange = Math.max(1, hero.offsetHeight - innerHeight); }
 const heroProgress = () => clamp((scrollY - heroTop) / heroRange, 0, 1);
@@ -879,11 +935,6 @@ function updateCaptions(p) {
     if (B.first) k = Math.max(k, loadK);
     if (Math.abs(op - B.op) > 0.004 || (op === 0) !== (B.op === 0) || (op === 1) !== (B.op === 1)) { B.op = op; B.el.style.opacity = op.toFixed(3); }
     if (Math.abs(k - B.k) > 0.008 || (k === 1 && B.k !== 1) || (k === 0 && B.k !== 0)) { B.k = k; B.el.style.setProperty('--k', k.toFixed(3)); }
-    if (B.dark !== null) {
-      /* on phones a lit panel stays behind the caption, so it keeps its ink */
-      const dk = PORTRAIT.matches ? 0 : smoothstep(p, B.dark - 0.03, B.dark + 0.03);
-      if (Math.abs(dk - B.dk) > 0.01 || (dk === 0 && B.dk !== 0) || (dk === 1 && B.dk !== 1)) { B.dk = dk; B.el.style.setProperty('--dk', dk.toFixed(3)); }
-    }
     const on = op > 0.6;
     if (on !== B.on) { B.on = on; B.el.classList.toggle('on', on); }
   }
@@ -898,7 +949,7 @@ function tick(now) {
   shown += (target - shown) * (1 - Math.pow(1 - k, dt / 16.667));
   if (Math.abs(target - shown) < 0.0005) { shown = target; rafId = null; lastTick = 0; }
   else rafId = requestAnimationFrame(tick);
-  if (video.duration) requestSeek(shown * video.duration);
+  if (video.duration) requestSeek(filmAt(shown) * video.duration);
   updateCaptions(shown);
 }
 function onScroll() {
@@ -907,39 +958,60 @@ function onScroll() {
 }
 new IntersectionObserver(es => { heroOnScreen = es[0].isIntersecting; if (heroOnScreen && scrubOn) onScroll(); }).observe(hero);
 
-let heroInit = false;
-function initHeroOnce() {
-  if (heroInit) return; heroInit = true;
+let heroInit = false, filmGen = 0, filmCtrl = null, filmBlob = '';
+const filmKept = {}; /* a film downloaded once is kept for the visit, however often the window changes shape */
+function initHeroOnce() { if (heroInit) return; heroInit = true; showFilm(); }
+/* at the start, and again when the window changes shape (a tablet turned, a narrow window made wide):
+   the poster at once, then the film; a load that is no longer wanted is dropped */
+function showFilm() {
+  const gen = ++filmGen;
+  if (filmCtrl) filmCtrl.abort();
   pickSource();
-  poster.style.backgroundImage = "url('" + POSTER_URL + "')";
+  stage.classList.remove('video-ready', 'video-failed'); cue.classList.remove('failed');
+  poster.style.setProperty('--poster', "url('" + POSTER_URL + "')");
   let started = false;
-  const go = () => { if (started) return; started = true; loadHeroBlob().catch(failVideo); };
+  const go = () => { if (started || gen !== filmGen) return; started = true; loadHeroBlob(gen).catch(() => { if (gen === filmGen) failVideo(); }); };
   const img = new Image(); img.onload = go; img.onerror = go; img.src = POSTER_URL;
   setTimeout(go, 4000);
 }
-async function loadHeroBlob() {
-  const ctrl = new AbortController();
-  let watchdog = setTimeout(() => ctrl.abort(), 20000);
-  const res = await fetch(VIDEO_URL, { priority: 'low', signal: ctrl.signal });
-  if (!res.ok || !res.body) throw new Error('video ' + res.status);
-  const total = Number(res.headers.get('Content-Length')) || VIDEO_BYTES;
-  const reader = res.body.getReader();
-  const chunks = []; let got = 0, lastRing = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    clearTimeout(watchdog); watchdog = setTimeout(() => ctrl.abort(), 20000);
-    chunks.push(value); got += value.length;
-    const frac = Math.min(1, got / total), now = performance.now();
-    if (now - lastRing > 100 || frac === 1) { lastRing = now; ringFill.setAttribute('stroke-dashoffset', Math.round(126 * (1 - frac))); }
+function syncFilm() {
+  if (!heroInit || filmTall === PORTRAIT.matches || GATES.some(q => matchMedia(q).matches)) return; /* never while the still hero is up */
+  showFilm();
+  bands.forEach(b => { b.op = -1; b.k = -1; b.on = null; });
+  updateCaptions(shown);
+}
+async function loadHeroBlob(gen) {
+  const url = VIDEO_URL, bytes = VIDEO_BYTES;
+  if (!filmKept[url]) {
+    const ctrl = filmCtrl = new AbortController();
+    let watchdog = setTimeout(() => ctrl.abort(), 20000);
+    const res = await fetch(url, { priority: 'low', signal: ctrl.signal });
+    if (!res.ok || !res.body) throw new Error('video ' + res.status);
+    const total = Number(res.headers.get('Content-Length')) || bytes;
+    const reader = res.body.getReader();
+    const chunks = []; let got = 0, lastRing = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      clearTimeout(watchdog); watchdog = setTimeout(() => ctrl.abort(), 20000);
+      chunks.push(value); got += value.length;
+      const frac = Math.min(1, got / total), now = performance.now();
+      if (now - lastRing > 100 || frac === 1) { lastRing = now; ringFill.setAttribute('stroke-dashoffset', Math.round(126 * (1 - frac))); }
+    }
+    clearTimeout(watchdog);
+    if (!res.headers.get('Content-Encoding') && got < total) throw new Error('video cut short'); /* a film that stops early is neither shown nor kept: the still stays, and the next try downloads it again */
+    filmKept[url] = new Blob(chunks, { type: 'video/mp4' });
   }
-  clearTimeout(watchdog);
+  if (gen !== filmGen) return;
   ringFill.setAttribute('stroke-dashoffset', '0');
-  video.src = URL.createObjectURL(new Blob(chunks, { type: 'video/mp4' }));
+  const old = filmBlob;
+  video.src = filmBlob = URL.createObjectURL(filmKept[url]);
   video.load();
+  if (old) URL.revokeObjectURL(old);
   video.addEventListener('canplay', () => {
+    if (gen !== filmGen) return;
     seekBusy = false; pendingTime = null;
-    requestSeek(heroProgress() * video.duration);
+    requestSeek(filmAt(heroProgress()) * video.duration);
     stage.classList.add('video-ready');
     loader.classList.add('done');
     cue.classList.add('loaded');
@@ -967,8 +1039,9 @@ function enableScrub() {
   if (scrubOn) return; scrubOn = true;
   measureHero();
   initHeroOnce();
+  syncFilm();
   addEventListener('scroll', onScroll, { passive: true });
-  bands.forEach(b => { b.op = -1; b.k = -1; b.dk = -1; b.on = null; });
+  bands.forEach(b => { b.op = -1; b.k = -1; b.on = null; });
   cueOp = -1;
   unpinFinalStates();
   shown = target = heroProgress();
@@ -984,8 +1057,18 @@ function disableScrub() {
 function applyHeroMode() {
   if (GATES.some(q => matchMedia(q).matches)) disableScrub(); else enableScrub();
 }
+/* keyboard: the Tab key reaches the buttons of the closing caption long before the film gets there. The page then goes to
+   that caption, so the focus never sits on a button that cannot be seen. */
+stage.addEventListener('focusin', e => {
+  const B = bands.find(b => b.el.contains(e.target));
+  if (!B || B.on) return;
+  measureHero();
+  const y = heroTop + heroRange * (B.last ? 0.97 : (B.a + B.b) / 2);
+  if (lenis) lenis.scrollTo(y, { immediate: true }); else scrollTo(0, y);
+});
 const MQLS = GATES.map(q => matchMedia(q));
 MQLS.forEach(m => m.addEventListener('change', applyHeroMode));
+PORTRAIT.addEventListener('change', syncFilm);
 
 /* ---------- brass line, zones, nav (both modes) ---------- */
 const bead = $('.ll .bead'), readEl = $('.ll .read'), startSec = $('#start'), essaiSec = $('#essai');
@@ -1071,7 +1154,7 @@ function holdLoop(now) {
   if (holding) hp = Math.min(1, hp + dt / 1700);
   else hp = Math.max(0, hp - dt / 1100 * (0.35 + hp));
   paintHold();
-  if (hp >= 1 && !done) finishHold();
+  if (hp >= 1 && !done && holding) finishHold(); /* only a hold finishes: « start again » sets hp to 1 and lets it fall */
   if ((holding && hp < 1) || (!holding && hp > 0 && !done)) holdRaf = requestAnimationFrame(holdLoop);
   else { holdRaf = null; holdLast = 0; }
 }
@@ -1084,7 +1167,7 @@ holdBtn.addEventListener('pointerdown', e => { try { holdBtn.setPointerCapture(e
 holdBtn.addEventListener('contextmenu', e => e.preventDefault());
 holdBtn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); startHold(); } });
 holdBtn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') endHold(); });
-replay.addEventListener('click', () => { if (RM.matches) return; done = false; tryS.classList.remove('done'); hp = 1; hpShown = -1; kickHold(); });
+replay.addEventListener('click', () => { if (RM.matches) return; done = false; tryS.classList.remove('done'); hp = 1; hpShown = -1; kickHold(); holdBtn.focus({ preventScroll: true }); });
 
 /* ---------- tactile tiles: lean toward the pointer, the picture shifts behind its title ---------- */
 $$('.tile').forEach(t => {
