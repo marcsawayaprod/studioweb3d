@@ -1,11 +1,11 @@
-// A.CONSTANT, « La vague » (version 2): the sea washes a name and a jewel off the sand, and leaves the next ones.
-// The sand, the shell, the jewels and their names are photographs (design/photo/); the moving water is one short film
-// (design/film/). Both meet here, in WebGL2: the sharp picture stays, the film only brings its water over it.
-// Team only, after the #: k=1 starts on that piece · t=3.2 holds the film at that second · auto plays by itself · bare hides the words ·
-// rec waits for a recorder, which moves the time itself (window.tick, design/film/record.mjs).
+// A.CONSTANT, « La vague » (version 3): the sea washes a name and a piece off the sand, and leaves the next ones.
+// The sand, the shell, the jewels and their names are pictures (design/photo/). The sea is computed live, with its weight and its slope
+// (mer.js): a finger pulls it or digs in the sand, a tilt of the phone sends it to one side, and the shell is light enough to be carried off.
+// Team only, after the #: k=1 starts on that piece · t=3.2 holds the wave at that second · auto plays by itself · bare hides the words ·
+// rec waits for a recorder, which moves the time itself (window.tick, design/film/record.mjs) · info writes how this device is doing.
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
-const stage = $('stage'), words = $('words'), nameEl = $('name'), lineEl = $('line'), byEl = $('by'), sheet = $('sheet'), bell = $('sound');
+const stage = $('stage'), words = $('words'), nameEl = $('name'), lineEl = $('line'), byEl = $('by'), sheet = $('sheet'), bell = $('sound'), level = $('level');
 const hp = new URLSearchParams(location.hash.slice(1));
 const HOLD = hp.has('t') ? +hp.get('t') : -1, AUTO = hp.has('auto'), REC = hp.has('rec');
 let virtual = 0; const clock = () => (REC ? virtual : performance.now());
@@ -25,7 +25,7 @@ let k = clamp(+(hp.get('k') || 0), 0, STORY.length - 1);
 // ---------------- the picture and its place on the screen ----------------
 const VIEWS = {
   phone: { w: 1152, h: 2048, cut: [.5, .7], word: [.14, .785] },     // cut: how much of what does not fit is taken from the left / the top
-  desk: { w: 2048, h: 1152, cut: [.15, .5], word: [.058, .592] },   // word: where the name in the sand starts, and where it ends below
+  desk: { w: 2048, h: 1152, cut: [.15, .5], word: [.058, .592] },   // word: where the name in the sand starts, and where it ends below. index.html says it too (--wx, --wy), for the first picture
 };
 let view, V, M = [1, 1, 0, 0], vw = 0, vh = 0;
 function place() {
@@ -44,7 +44,7 @@ function fit() { // large letters (a phone's own setting) take all the room ther
 }
 place(); if (document.fonts) document.fonts.ready.then(fit);
 const ext = /\.avif$/.test(stage.querySelector('img').currentSrc) ? 'avif' : 'webp'; // the browser has already chosen, for the first picture
-const pic = (n) => `assets/img/${view}-${n}.${ext}`;
+const pic = (n) => `assets/img/${view}-${n}.${ext}`; // the still pictures, with the beach picture's own sea
 
 // ---------------- the words ----------------
 function say(i) {
@@ -74,36 +74,54 @@ sheet.addEventListener('click', (e) => { const r = sheet.getBoundingClientRect()
 addEventListener('popstate', () => closeSheet(true));
 
 // ---------------- the sound of the sea, made here, off until asked for ----------------
-let sea = null;
-function makeSea(c) {
-  const n = c.sampleRate * 6, b = c.createBuffer(2, n, c.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = b.getChannelData(ch); let a0 = 0, a1 = 0, a2 = 0;
-    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a0 = .997 * a0 + w * .029; a1 = .965 * a1 + w * .098; a2 = .57 * a2 + w * .30; d[i] = (a0 + a1 + a2 + w * .05) * .55; }
-    for (let i = 0; i < 4000; i++) d[i] = mix(d[n - 4000 + i], d[i], i / 4000); // no click where it loops
-  }
-  const out = c.createGain(); out.gain.value = 0; out.connect(c.destination);
-  const band = (type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = (n - 4000) / c.sampleRate; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(out); s.start(0, Math.random() * 3); return { fl, g }; };
-  return { c, out, low: band('lowpass', 260, .3), mid: band('bandpass', 720, .35), top: band('highpass', 3200, .2) };
+// It is made for a phone's small speaker, which plays nothing under about 500 Hz: most of it is the hiss of the water and the bubbles of the foam.
+let sound = null, lull = 0, ears = 0, silent = null, splash = 0, scratch = 0;
+const LOUD = .86;
+const noise = (() => { let made; return () => made || (made = [0, 1].map((kind) => [0, 1].map(() => { // six seconds, twice: moving water, then bursting bubbles
+  const n = 264600, d = new Float32Array(n); let a = 0, b = 0, c = 0;
+  if (!kind) for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; a = .99765 * a + w * .099; b = .963 * b + w * .2965; c = .57 * c + w * 1.0527; d[i] = (a + b + c + w * .1848) * .16; }
+  else for (let k = 0; k < 3600; k++) { const o = 6.283 * 1500 * 6 ** Math.random() / 44100, r = Math.exp(-1 / (44100 * (.0009 + .003 * Math.random() ** 2))), m = 2 * r * Math.cos(o), q = r * r; let y = 0, z = Math.random() ** 2 * .42 * Math.sin(o); for (let i = Math.random() * (n - 1400) | 0, e = i + 1200; i < e; i++) { const x = m * z - q * y; d[i] += x; y = z; z = x; } }
+  for (let i = 0; i < 4000; i++) d[i] = mix(d[n - 4000 + i], d[i], i / 4000); return d; // no click where it loops
+}))); })();
+function makeSound(c) {
+  const [water, foam] = noise().map((two) => { const b = c.createBuffer(2, two[0].length, 44100); two.forEach((d, i) => b.getChannelData(i).set(d)); return b; });
+  const out = c.createGain(), lid = c.createDynamicsCompressor(), end = c.createGain(); end.gain.value = .85; out.gain.value = 0; lid.threshold.value = -9; lid.knee.value = 6; lid.ratio.value = 12; lid.attack.value = .004; lid.release.value = .2; out.connect(lid); lid.connect(end); end.connect(c.destination);
+  const band = (b, type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; s.loopEnd = b.duration - 4000 / 44100; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(out); s.start(0, Math.random() * 3); return g; };
+  return { c, out, all: [band(water, 'lowpass', 240, .3), band(water, 'bandpass', 620, .5), band(water, 'bandpass', 1700, .5), band(water, 'highpass', 4200, .3), band(foam, 'highpass', 900, .3), band(foam, 'bandpass', 3600, .7)] };
 }
-const swell = (w, time) => { // how loud its three voices are, w seconds into the film (-1: at rest)
-  const lap = .5 + .5 * Math.sin(time * .85);
-  return w < 0 ? [.30 + .12 * lap, .05 + .07 * lap, .008 + .012 * lap] : [along([[0, .4], [2, .55], [3, 1.1], [3.8, .95], [5, .5], [6.5, .35]], w), along([[0, .12], [1.2, .34], [2.4, .6], [3.1, 1], [4, .7], [5.2, .34], [6.5, .1]], w), along([[0, .03], [1, .07], [2.6, .13], [3.4, .30], [4.4, .34], [5.6, .20], [6.5, .02]], w)];
+const ebb = [0, 0, 0], heed = () => { // the water as it moves on the screen: the small waves, the rush of a tilt, the foam they leave behind them
+  const t = clock() / 1000, dt = clamp(t - ebb[0], 0, .25), go = sea && phase !== 'stills' ? sea.stir()[0] : .011 + .034 * (.5 + .5 * Math.cos((t - lull) * 1.31)) ** 1.6; ebb[0] = t; ebb[1] += (go - ebb[1]) * (1 - Math.exp(-dt * 9)); ebb[2] += (ebb[1] - ebb[2]) * (1 - Math.exp(-dt * 1.4));
+  return [Math.max(clamp((ebb[1] - .011) / .034, 0, 1), ease(-.5, 0, t - lull) * (1 - ease(.2, 2.2, t - lull))), clamp((ebb[1] - .052) / .085, 0, 1), clamp((ebb[2] - .011) / .03, 0, 1.7)];
 };
-const voice = (s, at, w, time) => swell(w, time).forEach((x, i) => [s.low, s.mid, s.top][i].g.gain.setTargetAtTime(x, at, .12));
-const hear = (time) => { if (sea) voice(sea, sea.c.currentTime, phase === 'rest' ? -1 : T, time); };
+const swell = (w) => { // how loud its five voices are (rumble, body, wash, air, bubbles), w seconds into the big wave (-1: at rest)
+  const [lap, rush, froth] = heed(), calm = [.20 + .12 * lap + .18 * rush, .22 + .66 * lap + 1.1 * rush, .14 + .56 * lap + 1.1 * rush, .015 + .07 * lap + .12 * rush, .16 + .50 * froth]; if (w < 0) return calm;
+  const f = ease(0, 1, T) * (1 - ease(OVER - .8, OVER, T)); return [along([[0, .3], [2, .6], [3, 1.1], [3.8, 1], [5, .5], [6.5, .3]], w), along([[0, .4], [1.2, 1.1], [2.4, 1.7], [3.1, 2.4], [4, 1.8], [5.2, .9], [6.5, .3]], w), along([[0, .3], [1, .8], [2.6, 1.2], [3.4, 1.9], [4.4, 1.6], [5.6, .9], [6.5, .2]], w), along([[0, .03], [1.2, .08], [2.6, .14], [3.4, .28], [4.6, .24], [5.8, .12], [6.5, .03]], w), along([[0, .2], [1.5, .5], [3.4, .9], [4.6, 1.5], [5.8, 1.2], [6.5, .4]], w)].map((x, i) => mix(calm[i], x, f));
+};
+const STEPS = [[0, 0], [.9, .5], [1.2, .8], [1.5, 1.5], [1.9, 2.4], [2.4, 3.3], [3, 3.9], [3.6, 4.5], [4.3, 5.1], [5, 5.8], [5.8, 6.5]]; // the seconds of the real wave, on the curves above
+const levels = () => { const v = swell(phase === 'wave' ? along(STEPS, T) : -1); v[1] += .5 * splash; v[2] += .9 * splash; v[3] += .05 * splash; v[4] += .8 * splash; return [...v, 1.5 * scratch]; }; // the hand adds its own: water it stirs, sand it scratches
+const voice = (s, at, v) => v.forEach((x, i) => s.all[i].gain.setTargetAtTime(x, at, i > 4 ? .03 : .12));
+const curl = bell.querySelector('.wave'), curve = (v) => { curl.style.transform = `scaleY(${clamp(.3 + .65 * v[2], .3, 1.5).toFixed(2)})`; return v; }, hear = () => { if (sound) voice(sound, sound.c.currentTime, curve(levels())); }; // the button's small wave is as high as what is heard
+bell.hidden = !(window.AudioContext || window.webkitAudioContext); bell.addEventListener('animationend', () => bell.classList.remove('ask')); // and it ripples, as an invitation, when a wave is called and nothing is heard yet
 bell.addEventListener('click', () => {
-  const on = bell.getAttribute('aria-pressed') !== 'true';
-  const C = window.AudioContext || window.webkitAudioContext; if (on && !sea && C) sea = makeSea(new C()); if (!sea) return;
-  sea.c.resume(); sea.out.gain.setTargetAtTime(on ? .8 : 0, sea.c.currentTime, on ? .5 : .15);
+  const on = bell.getAttribute('aria-pressed') !== 'true', C = window.AudioContext || window.webkitAudioContext; bell.classList.remove('ask'); if (!sound && !C) return;
+  try { navigator.audioSession.type = on ? 'playback' : 'auto'; } catch (_) {} // an iPhone on silent mutes a page, unless it says that its sound was asked for
+  if (on && !navigator.audioSession && !silent) { // an older one believes it from an ordinary player, even if what it plays is silence
+    const b = new Uint8Array(44 + 8000).fill(128), v = new DataView(b.buffer); [[0, 0x52494646], [8, 0x57415645], [12, 0x666d7420], [36, 0x64617461]].forEach(([p, x]) => v.setUint32(p, x)); [[4, 8036], [16, 16], [20, 0x10001], [24, 8000], [28, 8000], [32, 0x80001], [40, 8000]].forEach(([p, x]) => v.setUint32(p, x, true));
+    silent = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); silent.loop = true;
+  }
+  if (silent) on ? silent.play().catch(() => {}) : silent.pause();
+  if (on && !sound) sound = makeSound(new C()); if (!sound) return;
+  if (on) { lull = clock() / 1000 + .5; sound.c.resume(); ears = ears || setInterval(hear, 60); hear(); } // the first thing heard is a small wave
+  sound.out.gain.setTargetAtTime(on ? LOUD : 0, sound.c.currentTime, on ? .12 : .15); if (!on) setTimeout(() => { if (bell.getAttribute('aria-pressed') !== 'true') { sound.c.suspend(); clearInterval(ears); ears = 0; } }, 900);
   bell.setAttribute('aria-pressed', on); bell.setAttribute('aria-label', on ? bell.dataset.off : bell.dataset.on);
 });
+const wake = () => { if (sound && !document.hidden && bell.getAttribute('aria-pressed') === 'true' && sound.c.state !== 'running') sound.c.resume(); };
+addEventListener('pointerup', wake); // after a call, a phone gives the sound back only to a finger
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && film && !film.own && phase !== 'rest' && phase !== 'stills') film.v.play().catch(() => {}); // the ordinary player was stopped with the page
-  if (sea) document.hidden ? sea.c.suspend() : bell.getAttribute('aria-pressed') === 'true' && sea.c.resume();
+  if (sound) document.hidden ? sound.c.suspend() : wake(); if (silent && document.hidden) silent.pause(); else if (silent && bell.getAttribute('aria-pressed') === 'true') silent.play().catch(() => {});
 });
 
-// ---------------- without WebGL, without film, or without motion: the same pictures, one touch to the next ----------------
+// ---------------- without a live sea, or without motion: the same pictures, one touch to the next ----------------
 function stills() {
   if (phase === 'stills') return; root.classList.add('stills'); phase = 'stills';
   let img = stage.querySelector('img'), busy = false;
@@ -117,110 +135,13 @@ function stills() {
     setTimeout(() => { if (img.closest('picture')) img.closest('picture').remove(); else img.remove(); if (cv) cv.remove(); img = n; k = i; say(i); talk(true); busy = false; }, 420);
   };
   show(k || 1); stage.removeAttribute('role'); stage.removeAttribute('aria-label');
-  stage.addEventListener('click', () => show(after(k)));
+  let from = null; stage.addEventListener('click', () => show(after(k)));
+  stage.addEventListener('pointerdown', (e) => { from = e; }); stage.addEventListener('pointerup', (e) => { if (from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 24) show(after(k)); from = null; }); // a swipe does it too
   addEventListener('keydown', (e) => { if (e.target === stage && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); show(after(k)); } });
   addEventListener('resize', () => { if (place()) show(k); });
 }
 
-// ---------------- the scene ----------------
-const VS = `#version 300 es
-in vec2 p; out vec2 v; void main(){ v = vec2(p.x*.5+.5, .5-p.y*.5); gl_Position = vec4(p,0,1); }`;
-const FS = `#version 300 es
-precision highp float;
-in vec2 v; out vec4 o;
-uniform sampler2D A, B, F, F0, E;                    // the picture now, the next one, the film, the film at rest, fine bubbles
-uniform vec4 M;
-uniform float desk, t, run, pull, edge, roll, melt, swap, gleam, flow;
-float h(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
-float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-float grain(vec2 p){ vec3 q = fract(p.xyx*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float lum(vec3 c){ return dot(c, vec3(.30,.59,.11)); }
-vec2 turn(vec2 u){ return desk>.5 ? 1.-u.yx : u; }    // picture to beach and back: on the beach, y runs from the sea to the dry sand
-vec3 ground(vec2 b){ vec2 u = turn(b); return swap<.5 ? texture(A,u).rgb : texture(B,u).rgb; }
-vec3 un(vec3 c){ return c*sqrt(c); }                  // the film is kept with its dark tones lifted, so that its compression spares them
-vec3 reel(vec2 b, float l){ return un(textureLod(F,b,l).rgb); }
-vec3 rest(vec2 b, float l){ return un(textureLod(F0,b,l).rgb); }
-float film(vec2 b){ return lum(reel(b,3.)); }
-void main(){
-  vec2 b = turn(v*M.xy + M.zw);
-  float calm = 1.-run;
-  // the sea at rest: its edge laps, its surface drifts, the sun glitters on it
-  vec2 q = b; bool sea = b.y < .35 && calm > 0.;
-  if (sea) {
-    float lap = .0042*sin(t*.85+b.x*2.3) + .0020*sin(t*1.43+b.x*6.1+1.);
-    q.y -= (lap*calm*smoothstep(.326,.268,b.y) + pull*smoothstep(.350,.305,b.y))*smoothstep(-.01,.15,b.y);   // nothing moves at the very edge of the picture
-    q += vec2(.0030,.0017)*(vec2(n(b*vec2(11,19)+t*.42), n(b*vec2(13,17)-t*.37+7.))-.5)*calm*smoothstep(.29,.12,b.y);
-  }
-  vec3 g = ground(q), c = g;
-  if (sea) c *= 1. + smoothstep(.42,.80,lum(g))*smoothstep(.27,.16,b.y)*calm*(n(b*vec2(260,460)+vec2(t*2.1,-t*1.7))-.45)*1.1;
-  if (run > 0.) {
-    vec3 f = un(texture(F,b).rgb), fs = reel(b,1.4), fb = reel(b,2.2), f0 = rest(b,3.);
-    float broad = lum(reel(b,4.));
-    f = max(f + (f-fs)*.75, vec3(0.));
-    // the film is small: its foam gets the bubbles it cannot hold, carried by the water
-    vec2 e1 = b*vec2(2.057,3.657) - vec2(0.,flow);
-    float bub = (texture(E,e1).r-.5)*.62 + (texture(E,e1*.47+.31).r-.5)*.5;
-    float white = smoothstep(.20,.55,lum(fb));
-    f *= 1. + bub*1.25*white;
-    f += (grain(gl_FragCoord.xy)-.5)*.036*(1.-.7*white);    // and its dark water the grain of the photograph
-    float wet = smoothstep(edge+.012, edge-.04, b.y);
-    vec2 at = b;                                         // what lies under water moves with it
-    if (wet > 0. && b.y > .28) {
-      vec2 e = vec2(.011,.0062);
-      at += vec2(film(b+vec2(e.x,0.))-film(b-vec2(e.x,0.)), film(b+vec2(0.,e.y))-film(b-vec2(0.,e.y)))*vec2(.022,.0125)*wet;
-    }
-    g = ground(at);
-    float lip = smoothstep(.350,.326,b.y)*wet;           // the thin shadow the resting foam casts on the sand goes when water covers it
-    if (lip > 0.) { vec2 u = turn(at); g = mix(g, max(g, min((swap<.5 ? textureLod(A,u,4.) : textureLod(B,u,4.)).rgb, vec3(.115,.160,.185))), lip); }
-    float shine = smoothstep(.34,.66,lum(g));
-    // the one pebble of the beach rolls away in the film: there, the light is read from around it
-    float peb = smoothstep(.062,.030, length((b-vec2(.236,.592))*vec2(1.,1.778)));
-    vec3 T = clamp(mix(fb, reel(b,5.5), peb)/max(mix(f0, rest(b,5.5), peb), vec3(.02)), .42, 1.5);
-    float m = dot(T,vec3(.3333)); vec3 d = T-m;           // the shadow of the foam may be blue; where water brightens the sand it adds light, hardly a colour
-    T = min(m, 1.12) + d*mix(1., min(1., .07/max(max(abs(d.r), max(abs(d.g), abs(d.b))), .001)), smoothstep(.72, 1.04, m));
-    T = mix(T, vec3(clamp(dot(T,vec3(.333)), .55, .94)), .70*shine);
-    float shade = smoothstep(.11,.24,fb.b-fb.r);
-    f = mix(f, lum(f)*vec3(.93,1.01,1.10), .34*shade);     // foam in the shade of dusk: slate, not blue
-    float foam = max(smoothstep(.06,.25,lum(f)-min(lum(f0),.24))*(1.-peb*(1.-smoothstep(.30,.42,broad))), shade);
-    // thin foam is a veil (what lies under it stays visible), thick foam hides
-    vec3 under = g*T, veil = under + f*(1.-under)*mix(1.,.30,shine);
-    vec3 w = mix(mix(under, veil, foam), f, foam*max(max(smoothstep(.36,.54,broad), shade), 1.-shine));
-    // the thick roll swallows the piece from the top down; the next one comes back first through the holes of the foam
-    float thick = smoothstep(.16,.50,lum(reel(b,3.2)));
-    float cover = smoothstep(roll-.04, roll-.13, b.y) * (1.-smoothstep(thick*.5, thick*.5+.5, melt));
-    w = mix(w, f, cover);
-    w = mix(w, f, smoothstep(.335,.285,b.y));
-    c = mix(c, w, run);
-  }
-  float j = smoothstep(.31,.35,b.y)*smoothstep(.70,.64,b.y);
-  c *= 1. + gleam*j*smoothstep(.52,.95,lum(c));
-  o = vec4(c, 1.);
-}`;
-const VP = `#version 300 es
-in vec3 s; uniform vec4 M; uniform float size; out float a;
-void main(){ vec2 q=(s.xy-M.zw)/M.xy; gl_Position=vec4(q.x*2.-1.,1.-q.y*2.,0,1); a=s.z; gl_PointSize=size*(.55+.45*min(1.,a)); }`;
-const FP = `#version 300 es
-precision mediump float; in float a; uniform vec3 tint; out vec4 o;
-void main(){ vec2 d=abs(gl_PointCoord*2.-1.); float r=dot(d,d);
-  float f=exp(-r*34.)*1.2 + .50*exp(-d.x*30.-d.y*4.6) + .50*exp(-d.y*30.-d.x*4.6); f*=1.-smoothstep(.55,1.,r); o=vec4(tint*f*a,0.); }`;
-
-let gl, prog, stars, U = {}, US = {}, tex = {}, film, phase = 'rest', ready = { film: false }, want = 0, t0 = clock(), born = 0, run = 0, gleam = 0, pend = false, ended = 0, tilt = [0, 0], dpr = 1, T = 0, rate = 0, pull = 0;
-const EDGE = [[0, .30], [.5, .44], [1, .56], [1.5, .66], [2, .71], [4.2, .73], [5, .64], [5.5, .53], [6, .42], [6.5, .29]];
-const ROLL = [[1.9, -.12], [2.5, .28], [3, .55], [3.5, .95], [3.7, 1.12]];
-const FLOW = [[1.9, 0], [3, 1.5], [3.7, 2.35], [4.4, 2.6], [5, 2.5], [6.5, 1.3]];
-const SWAP = 3.95, TALK = 5.55, TURN = 1.9;
-
-function shader(vs, fs) {
-  const p = gl.createProgram();
-  for (const [ty, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p;
-}
-function texture(src, old) {
-  const x = old || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x);
-  if (src.blank) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, ...src.blank, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  gl.generateMipmap(gl.TEXTURE_2D); return x;
-}
+// ---------------- the pictures, from the network to the graphics chip ----------------
 const lately = []; // [when, bytes]: what came in the last two seconds
 const net = () => { const t = performance.now(); while (lately.length && t - lately[0][0] > 2000) lately.shift(); return lately.length ? lately.reduce((n, x) => n + x[1], 0) / Math.max(.3, (t - lately[0][0]) / 1000) : 0; }; // bytes a second
 async function load(url, tell) { // a phone's network stalls and drops: what has come is kept (and told), the rest is asked for again, six times in a row at most
@@ -244,203 +165,172 @@ async function image(url, tell) {
   if (window.createImageBitmap) try { return await createImageBitmap(b); } catch (_) {}
   const i = new Image(); i.src = URL.createObjectURL(b); await i.decode(); return i;
 }
-const loads = {}, miss = {}; // miss: the bytes a piece still lacks, once it has begun to come
-function piece(i) { const id = view + '-' + STORY[i].id; return loads[id] || (loads[id] = image(`assets/img/${id}.${ext}`, (b, n) => { miss[id] = b.length - n; }).then((im) => { tex[id] = texture(im); im.close && im.close(); return id; }, (e) => { setTimeout(() => { delete loads[id]; }, 3000); throw e; })); } // a later wave asks again
-const has = (i) => tex[view + '-' + STORY[i].id];
-
-// ---------------- the film, picture by picture, at the speed of the hand ----------------
-// Its pictures are decoded one at a time and two neighbours are blended, so the water can follow even a slow finger.
-// The first ones are enough to start: the sea answers the hand while the rest of the film is still on its way.
-// A browser that cannot do that plays the same file as an ordinary film, at its own speed.
-function unpack(buf) { // our own file (design/film/encode.swift): one H.264 track, whose few tables are read here
-  const d = new DataView(buf), u = (p) => d.getUint32(p), name = (p) => String.fromCharCode(...new Uint8Array(buf, p, 4));
-  const box = (n, [from, to]) => { for (let p = from; p < to && u(p) > 7; p += u(p)) if (name(p + 4) === n) return [p + 8, p + u(p)]; };
-  const media = ['moov', 'trak', 'mdia'].reduce((at, n) => box(n, at), [0, buf.byteLength]), head = box('mdhd', media)[0], scale = u(head + (d.getUint8(head) ? 20 : 12));
-  const at = ['minf', 'stbl'].reduce((b, n) => box(n, b), media), get = (n) => box(n, at);
-  const runs = (n) => { const b = get(n), L = []; if (b) for (let i = 0; i < u(b[0] + 4); i++) for (let c = u(b[0] + 8 + i * 8); c--;) L.push(d.getInt32(b[0] + 12 + i * 8)); return L; };
-  const step = runs('stts'), late = runs('ctts'), z = get('stsz')[0], c = get('stco')[0], m = get('stsc')[0], list = [];
-  for (let k = 0, e = 0, i = 0, t = 0; k < u(c + 4); k++) {
-    while (e + 1 < u(m + 4) && u(m + 20 + e * 12) <= k + 1) e++;
-    for (let p = u(c + 8 + k * 4), n = u(m + 12 + e * 12); n-- && i < u(z + 8); i++) { const size = u(z + 4) || u(z + 12 + i * 4); list.push({ type: i ? 'delta' : 'key', timestamp: t + (late[i] || 0), at: p, size }); p += size; t += step[i]; }
-  }
-  const zero = Math.min(...list.map((x) => x.timestamp)); for (const x of list) x.timestamp = Math.round((x.timestamp - zero) / scale * 1e6);
-  const e = get('stsd')[0] + 8, avcc = new Uint8Array(buf.slice(...box('avcC', [e + 86, e + u(e)])));
-  return { list, config: { codec: 'avc1.' + [...avcc.slice(1, 4)].map((x) => x.toString(16).padStart(2, '0')).join(''), description: avcc, codedWidth: d.getUint16(e + 32), codedHeight: d.getUint16(e + 34) } };
-}
-const FB = `#version 300 es
-precision mediump float; uniform sampler2D A, B; uniform float m; out vec4 o;
-void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o = mix(texelFetch(A,p,0), texelFetch(B,p,0), m); }`;
-async function frames(reel) { // reel: the file as it comes (b, its bytes; have, how many)
-  const { list, config } = unpack(reel.b.buffer); if (!(await VideoDecoder.isConfigSupported(config)).supported) throw new Error('no H.264 here');
-  const W = config.codedWidth, H = config.codedHeight, end = Math.max(...list.map((x) => x.timestamp)) / 1e6, total = Math.max(...list.map((x) => x.at + x.size));
-  let n = 0, m = 0, out = 0, q = [], a = 0, b = -1, fail = null, was = '', dec = null;              // a and b: the times of the two pictures being blended
-  const come = () => { while (m < list.length && list[m].at + list[m].size <= reel.have) m++; return m; }; // how many of its pictures are here
-  const feed = () => { come(); while (!fail && n < m && dec.decodeQueueSize + q.length < 5) { const { type, timestamp, at, size } = list[n++]; dec.decode(new EncodedVideoChunk({ type, timestamp, data: new Uint8Array(reel.b.buffer, at, size) })); if (n === list.length) dec.flush().catch(() => {}); } };
-  const blend = shader(VS, FB), ua = gl.getUniformLocation(blend, 'A'), ub = gl.getUniformLocation(blend, 'B'), um = gl.getUniformLocation(blend, 'm'), fbo = gl.createFramebuffer();
-  const bare = (src, old) => { const x = old || gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); for (const f of ['MIN', 'MAG']) gl.texParameteri(gl.TEXTURE_2D, gl[`TEXTURE_${f}_FILTER`], gl.NEAREST); return x; };
-  const self = {
-    own: true, end,
-    get dead() { return !!fail || dec.state === 'closed'; },
-    far: () => (come() === list.length ? 99 : (m - 2 - Math.max(3, n - out)) * end / (list.length - 1)), // the second up to which what is here can play
-    lacks: () => Math.max(0, total - reel.have),
-    rewind(fresh) { q.forEach((f) => f.close()); q = [];
-      if (dec && !fresh && !self.dead) dec.reset(); else { if (dec && dec.state !== 'closed') dec.close(); fail = null; dec = new VideoDecoder({ output: (f) => { out++; q.push(f); }, error: (e) => { fail = e; } }); dec.ondequeue = feed; } // a phone may have taken the decoder back while the page was resting
-      dec.configure(config); n = out = 0; a = 0; b = -1; was = ''; feed(); },
-    show(T) { // puts the film at T on its texture; gives back the time it could reach
-      while ((b < 0 || b < T) && q.length) { const f = q.shift(), t = f.timestamp / 1e6; [tex.a, tex.b] = [tex.b, tex.a]; tex.b = bare(f, tex.b); if (!tex.film0) tex.film0 = texture(f); f.close(); a = b < 0 ? t : b; b = t; }
-      feed(); if (fail) throw fail; if (b < 0) return 0;
-      T = Math.min(T, b); const m = b > a ? clamp((T - a) / (b - a), 0, 1) : 1, key = b + ' ' + m; if (key === was) return T; was = key;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, W, H); gl.useProgram(blend); gl.bindBuffer(gl.ARRAY_BUFFER, prog.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.a || tex.b); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex.b); gl.uniform1i(ua, 0); gl.uniform1i(ub, 1); gl.uniform1f(um, m); gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex.film); gl.generateMipmap(gl.TEXTURE_2D);
-      return T;
-    },
-    async ahead(T) { for (let i = 0; i < 1500 && !fail && Math.max(b, ...q.map((f) => f.timestamp / 1e6)) < Math.min(T, end) - 1e-4; i++) { feed(); await new Promise((ok) => setTimeout(ok, 4)); } }, // for the recorder: decoded, not shown
-    async reach(T) { for (let i = 0; i < 1500 && !fail && b < Math.min(T, end) - 1e-4; i++) { if (q.length) self.show(Math.min(T, end)); else { feed(); await new Promise((ok) => setTimeout(ok, 4)); } } if (fail) throw fail; },
-  };
-  tex.film = texture({ blank: [W, H] }); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex.film, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  self.rewind(); for (let i = 0; i < 400 && !q.length && !fail && !reel.bad; i++) { feed(); if (n === m && m < list.length) i--; await new Promise((ok) => setTimeout(ok, 10)); } // four seconds, not counting the network's
-  gl.getError(); if (q.length) self.show(0); if (fail || b < 0 || gl.getError()) { q.forEach((f) => f.close()); if (dec.state !== 'closed') dec.close(); throw fail || new Error('no picture came out'); }
-  return self;
-}
-function ordinary(buf) { // the same file in a plain player
-  return new Promise((ok, no) => {
-    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; for (const x of ['muted', 'playsinline']) v.setAttribute(x, ''); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; stage.prepend(v);
-    let seen = -1; const self = {
-      own: false, v, get end() { return v.duration - .05; },
-      rewind() { v.pause(); v.currentTime = 0; seen = -1; },
-      show() { const t = v.currentTime; if (v.readyState > 1 && Math.abs(t - seen) > .004) { seen = t; tex.film = texture(v, tex.film); if (!tex.film0) tex.film0 = texture(v); } return v.ended ? v.duration : t; },
-      async reach(T) { await new Promise((done) => { v.onseeked = done; v.currentTime = T; }); },
-    };
-    v.onerror = no; v.onloadeddata = () => ok(self); v.src = URL.createObjectURL(new Blob([buf], { type: 'video/mp4' })); v.load();
-    setTimeout(() => { if (v.readyState < 2) v.play().then(() => { v.pause(); v.currentTime = 0; ok(self); }).catch(no); }, 2500); // a phone may wait for a first play before it decodes anything
-  });
-}
-async function loadFilm() { // done as soon as the film can start; film.reel.all, when all of it is here
-  const wide = view === 'desk', reel = { b: null, have: 0 }; let some, f = null; const first = new Promise((ok) => { some = ok; });
-  reel.all = load(wide ? 'assets/vague.mp4' : 'assets/vague-phone.mp4', (b, n) => { reel.b = b; reel.have = n; if (n > (wide ? 12e4 : 6e4)) some(); }); reel.all.catch((e) => { reel.bad = e; });
-  if (window.VideoDecoder && !hp.has('player')) try { await Promise.race([first, reel.all]); f = await frames(reel); } catch (e) { if (reel.bad) throw e; console.info('La vague: ordinary player', e && e.message); tex.film = tex.film0 = null; }
-  film = f || await ordinary(await reel.all); film.reel = reel; ready.film = true;
+const loads = {}, miss = {}, tex = {}; // miss: the bytes a picture still lacks, once it has begun to come
+const grab = (name) => loads[name] || (loads[name] = image(`assets/img/${name}.${ext}`, (b, n) => { miss[name] = b.length - n; }).then((im) => { const t = texture(im, name === 'ecume'); im.close && im.close(); return (tex[name] = t); }, (e) => { setTimeout(() => { delete loads[name]; }, 3000); throw e; })); // a later wave asks again
+const names = (i) => ['pose', 'forme'].map((x) => `${x}-${view}-${STORY[i].id}`), piece = (i) => Promise.all(names(i).map(grab)), has = (i) => names(i).every((n) => tex[n]);
+function texture(im, data) { // data: the foam, whose points are measures and are read one by one
+  const t = gl.createTexture(), f = data ? gl.NEAREST : gl.LINEAR; gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, data ? f : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); for (const x of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + x], gl.CLAMP_TO_EDGE); if (!data) gl.generateMipmap(gl.TEXTURE_2D); return t;
 }
 
-const soon = () => { const id = view + '-' + STORY[after(k)].id; return ready.film && (tex[id] ? 0 : film.own && id in miss ? miss[id] : 1e9) + (film.own ? film.lacks() : 0) <= 8 * net(); }; // what the wave still lacks will be here in time
-let shy = false, stuck = 0; // shy: the ordinary player, on a phone saving its battery, starts only from a finished touch
-function start(how, sure) { // a wave leaves; sure: straight from a finished touch, a click or a key
-  if (phase !== 'rest' || open || (shy && !sure)) return;
-  if (!has(after(k))) piece(after(k)).catch(() => {}); if (!soon()) { pend = true; return; }
-  if (film.dead) film.rewind();
-  pend = false; phase = film.own ? how : 'go'; T = 0; rate = how === 'drag' ? .2 : .7; want = 0; stuck = moved = clock(); talk(false); if (phase === 'drag') hand();
-  if (!film.own) film.v.play().catch(() => { if (sure) return stills(); shy = true; phase = 'rest'; talk(true); });
+// ---------------- the wave ----------------
+const BIG = .05, SHOW = [2.3, 4], TALK = 4.4, OVER = 5.7; // its height, when it uncovers the next piece, when the words come back, when the sea is calm again
+let waves = 0, gl, sea = null, phase = 'rest', T = 0, pend = -1, t0 = clock(), born = 0, ended = -1e9, touched = -1e9, gleam = 0, drew = 0, late = 0; const on = { wide: 1080 }; // on: the pictures on the screen
+function put(i) { // piece i lies on the beach
+  [on.a, sea.here] = names(i).map((n) => tex[n]); on.b = sea.then = sea.none; on.s = tex['sable-' + view]; on.wide = V.w === 2048 ? 2048 : 1080; sea.tall = [i ? .0035 : .012, .0035, .006]; sea.show = sea.bury = sea.wipe = 0; sea.lay(!i);
 }
-function arrive(fresh) { // the water is back where it was
-  k = after(k); phase = 'rest'; ended = born = clock(); film.rewind(fresh); piece(after(k)).catch(() => {});
+const nib = () => { sea.nib = view === 'desk' ? [.013, .0105] : [.020, .015]; }; // how wide and how deep the finger goes into the sand
+const soon = (i) => names(i).reduce((n, x) => n + (tex[x] ? 0 : x in miss ? miss[x] : 1e9), 0) <= 1.8 * net(); // what the wave still lacks will be here when it needs it
+function start(x = .5, finger) { // a wave leaves, where the finger called it
+  if (phase !== 'rest' || open) return;
+  const n = after(k); if (!has(n)) piece(n).catch(() => {}); if (!soon(n)) { pend = x; return; }
+  pend = -1; phase = 'wave'; root.dataset.waves = ++waves; sea.bury = 1; T = late = drew = 0; talk(false); sea.wave(BIG * (1 + .18 * ease(1.35, 1.66, low)), x, .1, .32); low = 0; if (finger && !sound && !REC) bell.classList.add('ask'); if (finger && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+}
+function tide(dt) { // it runs by itself: up the beach, over the piece, and back
+  const n = after(k), here = has(n); T += dt; if (here) [on.b, sea.then] = names(n).map((x) => tex[x]);
+  if (!here && T > SHOW[0]) { T = SHOW[0]; if (!(late % 180)) piece(n).catch(() => {}); if (++late === 400) talk(true); return; } // the network let go: the beach stays bare until the piece is there
+  if (here && late > 60) { late = 0; T = 0; talk(false); sea.wave(BIG * .9, .5, .1, .32); } late = 0;
+  sea.show = ease(...SHOW, T); sea.wipe = T > SHOW[0] && T < TALK ? 1.6 : 0;                          // the sand is soaked by now: what was written in it slumps, even where the wave did not go
+  if (T > TALK && !words.classList.contains('in')) { say(n); talk(true); gleam = 1; }
+  if (T > OVER) { k = n; put(k); phase = 'rest'; ended = born = clock(); if (drew < ended - (OVER - TALK) * 1000) drew = 0; // what was written before the words came back has gone with the wave
+    piece(after(k)).catch(() => {}); }
 }
 
-// the hand
-let down = null;
-const hand = () => { if (!down) return; want = 0; for (let s = 0; s <= 2; s += .05) if (along(EDGE, s) <= .30 + down.d) want = s; if (want >= TURN) phase = 'go'; }; // the film's second where the sea reaches the finger
-const axis = (e) => { const dx = (e.clientX - down.x) / vw * M[0], dy = (e.clientY - down.y) / vh * M[1]; return view === 'desk' ? Math.max(-dx, dy * .6) : dy; };
-stage.addEventListener('pointerdown', (e) => { if (e.button) return; down = { x: e.clientX, y: e.clientY, at: performance.now(), d: 0 }; try { stage.setPointerCapture(e.pointerId); } catch (_) {} });
-stage.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') tilt = [e.clientX / vw * 5, e.clientY / vh * 5];
-  if (!down) return; const d = down.d = axis(e);
-  if (phase === 'rest' && d > .012) start('drag');
-  if (phase === 'drag') hand();
+// ---------------- the hand ----------------
+// What begins in the water pulls the water; what begins on the sand digs in it. Near enough to the piece, the big wave follows.
+const spot = (e) => { const u = e.clientX / vw * M[0] + M[2], w = e.clientY / vh * M[1] + M[3]; return view === 'desk' ? [1 - w, (1 - u) * 16 / 9] : [u, w * 16 / 9]; }; // from the screen to the beach
+let hand = null, over = null, tilt = [0, 0], lift = 0, low = 0, inked = -1e9; // low: how far down the beach something is written; the next wave goes and gets it. inked: when the last stroke was
+stage.addEventListener('pointerdown', (e) => {
+  if (e.button || hand) return; const [x, y] = spot(e); hand = { id: e.pointerId, finger: e.pointerType !== 'mouse', x, y, px: x, py: y, dx: x, dy: y, y0: y, vx: 0, vy: 0, way: 0, at: performance.now(), on: Math.hypot(x - .5, y - .83) < .25, wet: sea ? Math.max(sea.wet(x, y), sea.wet(x, y - .06)) > .35 : y < .56 }; lift = hand.wet ? .10 : 0;
+  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
 });
-const up = () => { if (!down) return; const quick = performance.now() - down.at < 350; if (phase === 'drag') phase = 'go'; else if (phase === 'rest' && (quick || pend || shy)) start('go', true); down = null; };
+const line = [], dig = (x, y) => { const h = hand, d = Math.hypot(x - h.dx, y - h.dy); if (h.wet || d < .006) return; if (d < .5) line.push([h.dx, h.dy, x, y]); h.dx = x; h.dy = y; }; // its path in the sand, point by point
+stage.addEventListener('pointermove', (e) => {
+  if (e.pointerType === 'mouse') tilt = [e.clientX / vw * 5, e.clientY / vh * 5]; const [x, y] = spot(e);
+  if (hand && e.pointerId === hand.id) {
+    for (const c of (!hand.wet && e.getCoalescedEvents && e.getCoalescedEvents()) || []) dig(...spot(c)); dig(x, y); hand.way += Math.hypot(x - hand.x, y - hand.y); hand.x = x; hand.y = y;
+  } else if (!hand && e.pointerType === 'mouse') { over = over || { px: x, py: y, vx: 0, vy: 0 }; over.x = x; over.y = y; }
+});
+stage.addEventListener('pointerleave', () => { over = null; });
+const up = (e) => { // a touch, or a throw of the water, calls the wave
+  if (!hand || e.pointerId !== hand.id) return; const h = hand, t = clock(), quick = performance.now() - h.at < 350, dot = h.way < .012, sand = !h.wet && !h.on, writes = sand && t - inked < 1200; hand = null; touched = t; if (dot) line.length = 0;
+  if (dot && writes) { line.push([h.x - .002, h.y, h.x + .002, h.y]); drew = inked = t; }                                             // the dot on an i
+  else if (sand && (h.way > .03 || (writes && !dot))) { drew = quick && phase === 'rest' && t - inked > 4000 ? t - 2500 : t; inked = t; } // a swipe, or the first stroke of a letter? the wave waits a moment for the next one
+  else if (quick || (h.wet && (h.vy > .5 || h.y - h.y0 > .12))) start(clamp(h.x, .15, .85), h.finger);
+};
 stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+const pace2 = (h, dt) => { const f = 1 - Math.exp(-dt * 26), c = (v) => clamp(v, -2.4, 2.4); h.vx += (c((h.x - h.px) / dt) - h.vx) * f; h.vy += (c((h.y - h.py) / dt) - h.vy) * f; return Math.hypot(h.vx, h.vy); };
+function reach(dt) { // what the hand does to the water and to the sand, this picture
+  const h = hand || over; let v = 0, wet = 0; sea.grip = [0, 0, 0, .1];
+  if (line.length && !(hand && hand.way < .012)) { sea.strokes = line.splice(0, 6); for (const s of sea.strokes) low = Math.max(low, s[3]); }
+  if (h) {
+    v = pace2(h, dt); sea.hand = [h.x, h.y, h.vx, h.vy]; wet = sea.wet(h.x, h.y); lift = Math.max(0, lift - dt);
+    if (!hand) sea.grip = [7 * clamp(v * 2, 0, 1), 0, 0, .05];                     // a mouse that passes leaves a wake
+    else if (h.wet) { // the water comes with the finger, all the more as it is drawn fast; a first touch makes a ring
+      sea.grip = h.way > .012 ? [14, 9, mix(.013, .030, clamp(h.vy / .9, 0, 1)), .09] : [0.01, lift > 0 ? 26 : 0, .040, .035];
+      if (phase === 'rest' && h.y > .66 && h.y - h.y0 > .06 && h.vy > .05) start(clamp(h.x, .15, .85), h.finger);
+    } else { sea.grip = [6, 0, 0, .05]; if (h.way > .06 && phase === 'rest') talk(false); } // the words leave the sand to whoever writes in it
+    h.px = h.x; h.py = h.y;
+  }
+  const f = 1 - Math.exp(-dt * 14), dry = hand && !hand.wet && hand.way > .012; splash += (clamp(v / 1.1, 0, 1) * (hand ? hand.wet ? 1 : wet : wet * .6) - splash) * f; scratch += ((dry ? clamp(v / .8, 0, 1) * (1 - wet) : 0) - scratch) * Math.min(1, f * 1.8);
+}
 let wheel = 0;
 addEventListener('wheel', (e) => { // a trackpad keeps rolling after the fingers have left: only a new push brings a new wave
   if (open || phase !== 'rest' || clock() - ended < 700) { wheel = 0; return; }
-  wheel = Math.max(0, wheel + Math.max(e.deltaY, -e.deltaX)); if (wheel > 40) { wheel = 0; start('go', true); }
+  wheel = Math.max(0, wheel + Math.max(e.deltaY, -e.deltaX)); if (wheel > 40) { wheel = 0; start(); }
 }, { passive: true });
-addEventListener('keydown', (e) => { if (!open && (e.key === 'ArrowDown' || ((e.key === ' ' || e.key === 'Enter') && e.target === stage))) { e.preventDefault(); start('go', true); } });
-if (window.DeviceOrientationEvent && !DeviceOrientationEvent.requestPermission) addEventListener('deviceorientation', (e) => { if (e.beta != null) tilt = [e.gamma / 9, e.beta / 9]; });
+addEventListener('keydown', (e) => { if (phase !== 'stills' && !open && (e.key === 'ArrowDown' || ((e.key === ' ' || e.key === 'Enter') && e.target === stage))) { e.preventDefault(); start(); } });
 
-let FLASH = {}, rnd = [];
-for (let i = 0; i < 64; i++) rnd.push([Math.random(), Math.random(), Math.random()]);
-function flashes(time, level) {
-  const P = FLASH[view + '-' + STORY[k].id]; if (!P || level < .02) return;
-  const d = new Float32Array(P.length * 3);
+// ---------------- the phone itself: tilted, it sends the sea to one side ----------------
+// What counts is the change: however the phone is held, after a few seconds that is level. An iPhone asks its owner first, so there the button does.
+let tip = null, flat = null; const calm = [0, 0], bar = $('bar'), asks = window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission;
+const press = (yes) => { level.setAttribute('aria-pressed', yes); level.setAttribute('aria-label', yes ? level.dataset.off : level.dataset.on); flat = null; };
+function tipped(e) {
+  if (e.beta == null || phase === 'stills') return; if (!tip) { level.hidden = false; press(true); } const r = Math.PI / 180, x = Math.cos(e.beta * r) * Math.sin(e.gamma * r), y = Math.sin(e.beta * r), a = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  tip = a === 90 ? [y, -x] : a === 180 ? [-x, -y] : a === 270 || a === -90 ? [-y, x] : [x, y]; tilt = [tip[0] * 6, tip[1] * 6];
+}
+level.addEventListener('click', async () => {
+  const yes = level.getAttribute('aria-pressed') !== 'true';
+  if (yes && asks && !tip) { try { if ((await DeviceOrientationEvent.requestPermission()) !== 'granted') throw 0; } catch (_) { level.hidden = true; } return; } // granted, the first measure presses the button
+  press(yes);
+});
+if (!still) { level.hidden = !(asks && matchMedia('(pointer: coarse)').matches); addEventListener('deviceorientation', tipped); } // where nothing has to be asked, the button comes with the first measure
+function lean(dt) {
+  let x = 0, y = 0; if (tip && level.getAttribute('aria-pressed') === 'true') { flat = flat || [...tip]; const f = 1 - Math.exp(-dt / 8); flat[0] += (tip[0] - flat[0]) * f; flat[1] += (tip[1] - flat[1]) * f; x = tip[0] - flat[0]; y = tip[1] - flat[1]; bar.style.transform = `rotate(${clamp(x * 60, -20, 20).toFixed(1)}deg)`; }
+  const now = view === 'desk' ? [-y, -x] : [x, y], f = 1 - Math.exp(-dt * 9), most = [[-.62, .62], [-.30, .24]];
+  now.forEach((v, i) => { calm[i] += (v - calm[i]) * f; sea.pull[i] = clamp((calm[i] + 3.5 * (v - calm[i])) * 2, ...most[i]); }); // a quick tilt throws the water, a slow one lets it run
+}
+
+// ---------------- picture after picture ----------------
+let FLASH = {}, rnd = []; for (let i = 0; i < 64; i++) rnd.push([Math.random(), Math.random(), Math.random()]);
+function flashes(i, time, level) { // the stones
+  const P = FLASH[view + '-' + STORY[i].id]; if (!P || level < .02) return; const d = new Float32Array(P.length * 3);
   P.forEach((q, i) => {
     const r = rnd[i % 64], x = (time * (.10 + .10 * r[0]) + r[1] * 7 + tilt[0] * (.35 + r[2]) + tilt[1] * (.35 + r[0])) % 1, y = (x + 1) % 1;
     d.set([q[0] / 1000, q[1] / 1000, Math.exp(-(((y - .5) / .035) ** 2)) * (.5 + .7 * r[2]) * level], i * 3);
   });
-  gl.useProgram(stars); gl.bindBuffer(gl.ARRAY_BUFFER, stars.buf); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-  gl.uniform4fv(US.M, M); gl.uniform1f(US.size, 46 * dpr); gl.uniform3fv(US.tint, STORY[k].id === 'blue' ? [.86, .95, 1] : [1, .93, .78]);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, P.length); gl.disable(gl.BLEND);
+  sea.glint([M[0], M[1], M[2], M[3]], d, 46 * dpr, STORY[i].id === 'blue' ? [.86, .95, 1] : [1, .93, .78]);
 }
+let dpr = 1, cap = REC ? 3 : 2, slow = 16, last = 0, beat = 0, count = 0, busy = 0;
 function resize() {
-  const turned = place(); dpr = Math.min(devicePixelRatio || 1, cap, 2200 / Math.max(vw, vh));
-  gl.canvas.width = Math.round(vw * dpr); gl.canvas.height = Math.round(vh * dpr); gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
-  if (turned) piece(k).then(() => piece(after(k))).catch(() => {});
+  const turned = place(); dpr = Math.min(devicePixelRatio || 1, cap, 2200 / Math.max(vw, vh)); gl.canvas.width = Math.round(vw * dpr); gl.canvas.height = Math.round(vh * dpr);
+  if (turned) { gl.canvas.classList.remove('on'); hand = over = null; show().catch(() => {}); } // the other view has its own pictures; until they are here, the first picture stands in
 }
-let beat = 0, slow = 0, cap = REC ? 3 : 2, last = 0, seen = 0, moved = 0, broke = 0;
+async function show() { // the phone has been turned: the same beach, seen the other way. A wave that was running has done its work meanwhile
+  const v = view, ran = phase === 'wave', i = ran ? after(k) : k; await Promise.all([grab('sable-' + view), piece(i), grab('ecume')]); if (v !== view || phase === 'stills') return;
+  sea.turned = view === 'desk'; nib(); if (ran) { k = i; phase = 'rest'; ended = born = clock(); gleam = 1; say(k); talk(true); } put(k); if (!ran && phase === 'wave') sea.bury = 1; paint(0); gl.canvas.classList.add('on'); piece(after(k)).catch(() => {});
+}
 function pace(d) { // a device that cannot keep up gets a slightly coarser picture, twice at most; 30 a second (33 ms) is a phone saving its battery, not a slow one
-  if (phase === 'rest' || d > 200) return; slow = slow * .95 + d * .05;
+  if (d > 200) return; slow = slow * .95 + d * .05;
   if (slow > 40 && cap > 1 && clock() - t0 > 3000) { cap = cap > 1.5 ? 1.5 : 1; slow = 16; resize(); }
 }
-const FULL = 3.8; // the second when the foam hides everything: there the sea can wait for the next piece
-function flow(dt, now) { // the film's time: it runs after the finger, then at the sea's own speed, and never stops dead
-  let room = 99; if (HOLD >= 0) T = film.show(HOLD);
-  else if (film.own) {
-    const aim = phase === 'drag' ? clamp((want - T) * 7, .14, 3) : T < TURN ? 1.15 : T > 5.4 ? .85 : 1;
-    room = Math.min(film.far(), has(after(k)) ? 99 : FULL) - T; // on a slow network the water slows down rather than stop
-    rate += (aim - rate) * (1 - Math.exp(-dt * (phase === 'drag' ? 16 : 6))); rate = Math.min(rate, Math.max(0, room * 2)); T = film.show(Math.min(T + rate * dt, film.end));
-  } else { T = film.show(); if (T > .05) stuck = 0; else if (stuck && now - stuck > 3000) throw new Error('the film does not play here'); }
-  if (Math.abs(T - seen) > .001) { seen = T; moved = now; } else if (HOLD < 0 && now - moved > (!film.own ? 4000 : room < .1 ? 9000 : 2500)) throw new Error('the film has stopped');
+function paint(time) {
+  sea.draw(M, gl.canvas.width, gl.canvas.height, on);
+  if (phase === 'rest') flashes(k, time, 1 + gleam); else if (T > TALK) flashes(after(k), time, 1 + gleam);
 }
 function draw(now) {
   if (phase === 'stills') return;
-  if (HOLD < 0 && !REC) { requestAnimationFrame(draw); if (phase === 'rest' && run <= 0 && gleam < .02 && pull < .0005 && !down && now - t0 > 1400 && (beat = !beat)) return; pace(now - last); }
-  const dt = clamp((now - last) / 1000, 0, .05), time = (now - t0) / 1000; if (now - last > 400) moved = now; last = now;
-  if (phase !== 'rest') {
-    let lost = false;
-    try { flow(dt, now); } catch (e) { console.info('La vague:', e && e.message); if (!film.own || !has(after(k)) || ++broke > 2) return stills(); lost = true; }
-    if ((lost || T > TALK) && !words.classList.contains('in')) { say(after(k)); talk(true); gleam = 1; }
-    if (lost) try { arrive(true); } catch (_) { return stills(); } else if (HOLD < 0 && T >= film.end - .002) { broke = 0; arrive(); }
-  } else if (HOLD < 0 && (pend || (root.dataset.ready && !AUTO && k === 0 && !down && now - born > 7000 && !open) || (AUTO && now - born > (k ? 4200 : 2600)))) start(down && down.d > .012 ? 'drag' : 'go');
-  const on = phase !== 'rest', at = on ? T : 6.5;
-  run = on ? (HOLD >= 0 ? 1 : Math.min(1, run + dt / .12)) : Math.max(0, run - dt / .55); gleam *= Math.exp(-dt * 1.7);
-  const tug = on ? 0 : Math.max(down ? clamp(down.d * .4, 0, .03) : 0, pend ? .014 + .011 * Math.sin(time * 2.6) : 0); // before the film is there, the edge of the sea answers the finger, then swells until the wave can leave
-  pull += (tug - pull) * (1 - Math.exp(-dt * 9));
-  const now1 = has(k), next = on && has(after(k)) ? has(after(k)) : now1;
-  if (now1) {
-    gl.useProgram(prog); gl.bindBuffer(gl.ARRAY_BUFFER, prog.buf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    [[now1, 'A'], [next, 'B'], [tex.film || now1, 'F'], [tex.film0 || tex.film || now1, 'F0'], [tex.foam || tex.plain, 'E']].forEach(([x, u], i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(U[u], i); });
-    gl.activeTexture(gl.TEXTURE0);
-    for (const [u, x] of Object.entries({ desk: view === 'desk' ? 1 : 0, t: time, run: tex.film0 ? run : 0, pull, edge: along(EDGE, at), roll: along(ROLL, at), melt: on ? ease(4.15, 5.25, at) : 1, flow: along(FLOW, at), swap: on && at > SWAP ? 1 : 0, gleam: gleam * .55 })) gl.uniform1f(U[u], x);
-    gl.uniform4fv(U.M, M); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (!on) flashes(time, 1 - run);
+  if (!REC) {
+    requestAnimationFrame(draw); if (now - last < 11) return; // a screen that asks for 120 pictures a second gets 60
+    if (phase !== 'rest' || hand || splash > .02 || Math.hypot(...sea.pull) > .02) busy = now; if (now - busy > 1200 && now - t0 > 1400 && (beat = !beat)) return; if (now - busy < 1000) pace(now - last);
   }
-  hear(time);
+  const dt = clamp((now - last) / 1000, .001, .05), time = (now - t0) / 1000; last = now; if (!gl.canvas.classList.contains('on')) return;
+  reach(dt); lean(dt); gleam *= Math.exp(-dt * 1.7);
+  if (phase === 'wave') tide(dt);
+  else if (!hand && !open && (pend >= 0 || (root.dataset.ready && !AUTO && ((k === 0 && now - born > 7000 && now - touched > 3200) || (drew && now - drew > 3200))) || (AUTO && now - born > (k ? 4200 : 2600)))) start(pend >= 0 ? pend : .5);
+  if (pend >= 0 && !hand && now - drew > 6000) talk(true);                                 // the network is slow: the words come back meanwhile
+  sea.lap[0] += ((pend >= 0 ? .011 : .0045) - sea.lap[0]) * (1 - Math.exp(-dt * 2));     // until the next piece is there, the sea swells and waits
+  sea.step(dt); if (!(count++ & 3)) sea.feel(); paint(time); if (note) tell(now);
+}
+const note = hp.has('info') && document.body.appendChild(Object.assign(document.createElement('output'), { style: 'position:fixed;left:8px;bottom:8px;padding:4px 7px;font-size:12px;background:#000b' })), heard = [];
+function tell(now) { heard.push(now); while (now - heard[0] > 2000) heard.shift(); if (heard.length % 30 === 1) note.textContent = [Math.round((heard.length - 1) * 1000 / (now - heard[0] || 1)) + ' images/s', root.dataset.sea, root.dataset.ink + ' en ' + gl.canvas.width + '×' + gl.canvas.height, sea.fine ? sea.soft ? 'A' : 'B' : 'C', sound ? 'son ' + sound.c.state : 'sans son'].join(' · '); }
+const nap = (ms) => new Promise((ok) => setTimeout(ok, ms)), turn = () => (document.hidden ? 0 : new Promise((ok) => requestAnimationFrame(ok)));
+const took = (f, n) => { sea.wait(); const a = performance.now(); for (let i = 0; i < n; i++) f(); sea.wait(); return (performance.now() - a) / n; };
+async function warm(makeSea) { // the sea is set going behind the first picture. The time that takes says how fine this device can have it.
+  const c = { phone: [128, 96], desk: [160, 128, 96] }[view]; let left; const step = () => { if (left > 0) { left--; sea.step(1 / 60); } };
+  for (let i = 0; ; i++) {
+    sea = makeSea(gl, { cells: c[i] }); left = 120; took(step, 3); let each = took(step, 8); if (each > 5) { await nap(30); each = Math.min(each, took(step, 8)); } // a chip that was asleep needs a moment
+    root.dataset.sea = c[i] + ' cells, ' + each.toFixed(1) + ' ms';
+    if (each > 5 && i + 1 < c.length) { sea.drop(); continue; } if (each > 24) throw new Error('too slow: ' + each.toFixed(0) + ' ms'); // no graphics chip worth the name: the still pictures
+    for (const n = clamp(Math.round(9 / each), 1, 14); left > 0;) { await turn(); for (let j = 0; j < n; j++) step(); } return; // the first two seconds of the sea, the same on every device, without holding the page up
+  }
 }
 async function scene() {
-  const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true');
-  gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no webgl2');
-  prog = shader(VS, FS); stars = shader(VP, FP);
-  for (const u of ['A', 'B', 'F', 'F0', 'E', 'flow', 'pull', 'M', 'desk', 't', 'run', 'edge', 'roll', 'melt', 'swap', 'gleam']) U[u] = gl.getUniformLocation(prog, u);
-  for (const u of ['M', 'size', 'tint']) US[u] = gl.getUniformLocation(stars, u);
-  prog.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, prog.buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); stars.buf = gl.createBuffer();
-  gl.canvas.addEventListener('webglcontextlost', (e) => {
+  const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!gl) throw new Error('no webgl2');
+  cv.addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); let again = false; try { again = Date.now() - (+sessionStorage.getItem('vague') || 0) > 60000; if (again) sessionStorage.setItem('vague', Date.now()); } catch (_) {}
     if (again) location.reload(); else { cv.remove(); stills(); }
   });
-  resize(); addEventListener('resize', resize);
-  tex.plain = texture(new ImageData(new Uint8ClampedArray([128, 128, 128, 255]), 1, 1));
-  await piece(k); stage.append(cv);
-  piece(after(k)).catch(() => {}); // the next piece is asked for before the film: GitHub sends one file after the other, and the first wave would wait for the whole film
-  const foam = image('assets/img/ecume.' + ext).then((im) => { tex.foam = texture(im); for (const a of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + a], gl.REPEAT); }).catch(() => {});
-  import('./points.js').then((m) => { FLASH = m.POINTS; }).catch(() => {});
-  if (HOLD >= 0) {
-    await loadFilm(); await film.reel.all; await piece(after(k)); await foam; phase = 'go'; if (!film.own) { await film.reach(.001); film.show(); } await film.reach(HOLD);
-    draw(clock()); cv.classList.add('on'); root.dataset.held = 1; return;
+  const base = Promise.all([grab('sable-' + view), piece(k), grab('ecume')]); base.catch(() => {});
+  await warm((await import('./mer.js')).makeSea); await base; sea.skin(tex.ecume, 768); gl.deleteTexture(tex.ecume); sea.turned = view === 'desk'; nib(); put(k); sea.step(1 / 60);
+  resize(); for (const ink = () => took(() => paint(0), 3); ; resize()) { // the same for the picture: a slower chip draws it a little coarser
+    took(() => paint(0), 1); let ms = ink(); if (ms > 13) ms = Math.min(ms, ink()); root.dataset.ink = ms.toFixed(1) + ' ms'; if (REC || ms < 13 || cap <= 1) break; cap = cap > 1.5 ? 1.5 : cap > 1.2 ? 1.2 : 1;
   }
-  t0 = born = last = clock(); draw(last); cv.classList.add('on'); // drawn once before it shows: a page opened in the background, or on a slow phone, never starts black
-  if (REC) Object.assign(window, { makeSea, voice, tick: async (ms) => { if (phase !== 'rest') await film.ahead(T + ms / 300); virtual += ms; draw(virtual); return phase === 'rest' ? -1 : T; } });
-  try { await loadFilm(); await Promise.all([film.reel.all, piece(after(k))]); } catch (e) { console.info('La vague: stills', e && e.message); return stills(); }
-  await foam; born = Math.max(born, clock() - 4500); root.dataset.ready = 1;
+  addEventListener('resize', resize); stage.append(cv); paint(0); cv.classList.add('on'); // drawn once before it shows: a page opened in the background, or on a slow phone, never starts black
+  piece(after(k)).then(() => { root.dataset.ready = 1; born = Math.max(born, clock() - 4500); }).catch(() => {}); import('./points.js').then((m) => { FLASH = m.POINTS; }).catch(() => {});
+  if (HOLD >= 0) { await piece(after(k)); if (HOLD > 0) start(); for (let t = 0; t < HOLD; t += 1 / 60) { if (phase === 'wave') tide(1 / 60); sea.step(1 / 60); } paint(1); root.dataset.held = 1; return; }
+  t0 = born = last = busy = clock(); draw(last);
+  if (REC) Object.assign(window, { makeSound, voice, tick: (ms) => { virtual += ms; draw(virtual); return [phase === 'rest' ? -1 : T, curve(levels()), sea.stir()]; } });
 }
 say(k); if (HOLD < 0) talk(true);
 if (still) stills(); else scene().catch((e) => { console.info('La vague: stills', e && e.message); stills(); });
