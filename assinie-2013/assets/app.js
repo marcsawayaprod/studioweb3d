@@ -377,9 +377,9 @@ function resize() {
   if (turned) piece(k).then(() => piece(after(k))).catch(() => {});
 }
 let beat = 0, slow = 0, cap = REC ? 3 : 2, last = 0, seen = 0, moved = 0, broke = 0;
-function pace(d) { // a device that cannot keep up gets a slightly coarser picture, twice at most
+function pace(d) { // a device that cannot keep up gets a slightly coarser picture, twice at most; 30 a second (33 ms) is a phone saving its battery, not a slow one
   if (phase === 'rest' || d > 200) return; slow = slow * .95 + d * .05;
-  if (slow > 34 && cap > 1 && clock() - t0 > 3000) { cap = cap > 1.5 ? 1.5 : 1; slow = 16; resize(); }
+  if (slow > 40 && cap > 1 && clock() - t0 > 3000) { cap = cap > 1.5 ? 1.5 : 1; slow = 16; resize(); }
 }
 const FULL = 3.8; // the second when the foam hides everything: there the sea can wait for the next piece
 function flow(dt, now) { // the film's time: it runs after the finger, then at the sea's own speed, and never stops dead
@@ -430,6 +430,7 @@ async function scene() {
   resize(); addEventListener('resize', resize);
   tex.plain = texture(new ImageData(new Uint8ClampedArray([128, 128, 128, 255]), 1, 1));
   await piece(k); stage.append(cv);
+  piece(after(k)).catch(() => {}); // the next piece is asked for before the film: GitHub sends one file after the other, and the first wave would wait for the whole film
   const foam = image('assets/img/ecume.' + ext).then((im) => { tex.foam = texture(im); for (const a of ['S', 'T']) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_WRAP_' + a], gl.REPEAT); }).catch(() => {});
   import('./points.js').then((m) => { FLASH = m.POINTS; }).catch(() => {});
   if (HOLD >= 0) {
