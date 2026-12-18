@@ -29,7 +29,7 @@ uniform sampler2D Q; uniform ivec2 N, ax; uniform float dt, dx, now; uniform vec
 out vec4 o; const float EPS = .0006;
 float crest(vec4 w, vec4 s, float x){                           // a wave coming in from the open sea; its front is never a straight line
   if (w.x <= 0.) return 0.;
-  float l = .10*sin(6.283*(x*.83+s.x)) + .055*sin(6.283*(x*1.9+s.y)) + .025*sin(6.283*(x*3.7+s.x*3.)), t = w.y - .12 - l + .9*(x-w.z)*(x-w.z)*w.w;
+  float l = .10*sin(6.283*(x*.83+s.x)) + .055*sin(6.283*(x*1.9+s.y)) + .025*sin(6.283*(x*3.7+s.x*3.)), t = w.y - .12 - l + .9*(x-w.z)*(x-w.z)*w.w + s.w*(x-.5);      // s.w: the side it reaches first
   float e = smoothstep(0., .20, t) * (t < .42 ? 1. : exp(-(t-.42)/s.z));
   return w.x * e * (1. + .16*sin(6.283*(x*1.1+s.y)) + .10*sin(6.283*(x*2.7+s.x)));
 }
@@ -112,14 +112,14 @@ void main(){
 }`;
 
 // ---- the shell is light: the water lifts it, pushes it, turns it, and takes it back to sea. Two points hold its state: where it is (moved by x, y,
-//      turned by, how much it floats) and how fast it goes.
-const BODY = COMMON + `out vec4 o; uniform sampler2D Z, S; uniform vec4 body; uniform float dt;
+//      turned by, how much it floats) and how fast it goes. tied: the sea is only played with, so the shell rocks and settles near its place.
+const BODY = COMMON + `out vec4 o; uniform sampler2D Z, S; uniform vec4 body; uniform float dt, tied;
 void main(){
   vec4 a = texelFetch(Z,ivec2(0),0), b = texelFetch(Z,ivec2(1,0),0); vec2 c = body.xy+a.xy, u = vec2(0.); float d = 0., w = 0.; if (body.w > .5) { o = vec4(0.); return; }
   for (int k=0;k<9;k++) { vec2 r = k == 8 ? vec2(0.) : vec2(cos(float(k)*.7854),sin(float(k)*.7854))*body.z*.62; vec4 s = textureLod(S,cellOf(c+r),0.); float h = smoothstep(.0008,.006,s.x); d += s.x/9.; u += s.yz*h/9.; w += (r.x*s.z-r.y*s.y)*h/(8.*body.z*body.z*.38); }
-  float back = smoothstep(.02,-.10,u.y)*smoothstep(.15,.6,b.w), lift = mix(smoothstep(.009,.021,d), smoothstep(.0004,.003,d), back); vec2 v = mix(b.xy, u, 1.-exp(-dt*lift*6.))*exp(-dt*10.*(1.-lift)); v -= dt*vec2(a.x*.8, 2.2)*lift*back;   // the undertow
-  if (c.y < .50 && b.w > .5) v.y = min(v.y, -.30);               // once in the sea it goes out for good
-  float turn = mix(b.z, w, 1.-exp(-dt*lift*3.))*exp(-dt*9.*(1.-lift));
+  float back = smoothstep(.02,-.10,u.y)*smoothstep(.15,.6,b.w), lift = mix(smoothstep(.009,.021,d), smoothstep(.0004,.003,d), back); vec2 v = mix(b.xy, u, 1.-exp(-dt*lift*6.))*exp(-dt*10.*(1.-lift)); v -= dt*lift*mix(vec2(a.x*.8, 2.2)*back, a.xy*34., tied);   // the undertow
+  if (c.y < .50 && b.w > .5 && tied < .5) v.y = min(v.y, -.30);               // once in the sea it goes out for good
+  float turn = mix(b.z, w, 1.-exp(-dt*lift*3.))*exp(-dt*9.*(1.-lift)) - dt*tied*lift*a.z*9.;
   o = gl_FragCoord.x < 1. ? vec4(a.xy+dt*v, a.z+dt*turn, lift) : vec4(v, turn, max(b.w, lift));
 }`;
 
@@ -145,15 +145,18 @@ void main(){
 
 // ---- the foam: what the water carries (foam, cloudiness) and what the sand remembers (wet, washed)
 const CARRY = COMMON + `in vec2 v; out vec4 o; uniform sampler2D S, L, T; uniform float dt, fresh, bury; uniform vec2 px, seed;
+vec2 born(vec2 v){                                               // how much foam is being made there: where water runs into slower water, and at an edge that goes forward
+  vec4 s = textureLod(S,v,0.), a = textureLod(S,v+vec2(px.x,0.),0.), b = textureLod(S,v-vec2(px.x,0.),0.), c = textureLod(S,v+vec2(0.,px.y),0.), d = textureLod(S,v-vec2(0.,px.y),0.);
+  float in_ = smoothstep(.0004,.0016,s.x), div = (a.y-b.y)/(2.*px.x*(D.z-D.x)) + (c.z-d.z)/(2.*px.y*(D.w-D.y)); vec2 u = s.yz*in_*1.06, gh = vec2(a.x-b.x,c.x-d.x);
+  return vec2(max(0., -div-1.2)*smoothstep(.12,.50,length(u))*smoothstep(.002,.012,s.x)*mix(.25,1.,smoothstep(-.15,.15,u.y)), smoothstep(.99,.70,textureLod(L,v,0.).z)*in_*smoothstep(.06,.45,max(0., dot(u, -gh/(length(gh)+1e-6)))));
+}
 void main(){
   vec2 k = 1./(D.zw-D.xy); vec4 s = textureLod(S,v,0.), l = textureLod(L,v,0.); float in_ = smoothstep(.0004,.0016,s.x); vec2 u = s.yz*in_*1.06, from = v-u*dt*k; float y = mix(D.y,D.w,v.y);
-  vec4 was = textureLod(T,v,0.), up = textureLod(T,from,0.); float F = up.x, C = up.y;
-  vec4 a = textureLod(S,v+vec2(px.x,0.),0.), b = textureLod(S,v-vec2(px.x,0.),0.), c = textureLod(S,v+vec2(0.,px.y),0.), d = textureLod(S,v-vec2(0.,px.y),0.);
-  float div = (a.y-b.y)/(2.*px.x*(D.z-D.x)) + (c.z-d.z)/(2.*px.y*(D.w-D.y)); vec2 gh = vec2(a.x-b.x,c.x-d.x); float go = length(u);
-  float ahead = max(0., dot(u, -gh/(length(gh)+1e-6))), rim = smoothstep(.99,.70,l.z)*in_;
-  float tear = max(0., -div-1.2)*smoothstep(.12,.50,go)*smoothstep(.002,.012,s.x)*mix(.25,1.,smoothstep(-.15,.15,u.y)), edge = rim*smoothstep(.06,.45,ahead);
+  vec4 was = textureLod(T,v,0.), up = textureLod(T,from,0.); float F = up.x, C = up.y, go = length(u), rim = smoothstep(.99,.70,l.z)*in_;
+  vec2 made = born(v), run = u*dt*k*min(1., .9*sqrt(G*s.x)/max(go,1e-4)); if (go > .2) made = (made + 2.*born(v+.333*run) + 2.*born(v+.667*run) + born(v+run))/6.;   // a front outruns its own water: what it tears lies all along its way, not in one stripe per picture
+  float tear = made.x, edge = made.y;
   vec2 P = vec2(mix(D.x,D.z,v.x), y); float patch_ = .5+.5*sin(P.x*9.+3.*sin(P.y*7.+seed.x))*sin(P.y*8.+2.5*sin(P.x*6.+seed.y)+seed.x); F += dt*(tear*mix(.7,2.4,patch_) + edge*11.); C += dt*(tear*1.4 + edge*2.4 + in_*.30*smoothstep(.45,1.1,go));
-  float calm = smoothstep(SHORE+.16,SHORE+.04,y), rest = calm*(.10 + .54*exp(-pow(max(0.,SHORE+.02-y)/.37, 3.)) + 1.5*rim); F += dt*3.2*in_*max(0., rest-F);  // the edge of a resting sea always keeps its foam
+  float calm = smoothstep(SHORE+.16,SHORE+.04,y), rest = calm*(.10 + .54*exp(-pow(max(0.,SHORE+.02-y)/.37, 3.)) + 1.5*rim*smoothstep(.0020,.0050,textureLod(S,v-vec2(0.,.05*k.y),0.).x)); F += dt*3.2*in_*max(0., rest-F);  // the edge of a resting sea always keeps its foam: an edge with deeper water right behind it, not the last film that drains off the sand
   F *= exp(-dt/mix(.45, mix(.75,2.1,patch_*patch_), in_)); C *= exp(-dt/.85);
   float W = max(in_, was.z - dt/mix(26., 9., smoothstep(.6,1.6,y))), E = min(1., was.w + dt*in_*bury*(1.2*go + 2.*C));
   o = vec4(min(F,1.5), min(C,1.5), W, fresh > .5 ? 0. : E);
@@ -204,7 +207,7 @@ vec3 groove(vec3 c, vec2 q){                                     // what a finge
   vec2 k = 1./vec2(textureSize(R,0)), z = textureLod(R,q,0.).xy; if (abs(z.x)+z.y < 1e-4) return c;
   vec2 g = vec2(textureLod(R,q+vec2(k.x,0.),0.).x-textureLod(R,q-vec2(k.x,0.),0.).x, textureLod(R,q+vec2(0.,k.y),0.).x-textureLod(R,q-vec2(0.,k.y),0.).x)/(2.*k*(D.zw-D.xy)); float h = 0.;
   for (int i=1;i<=4;i++) h = max(h, textureLod(R,q+SUN*.007*float(i)/(D.zw-D.xy),0.).x-z.x-.0019*float(i)); float f = max(0., .30-dot(g,SUN))/.30*(1.-.85*smoothstep(.0,.004,h));
-  return c*(1.-.22*z.y)*(vec3(.34,.48,.60)+vec3(.74,.52,.34)*min(f,3.4));
+  return c*(1.-.40*z.y)*(vec3(.34,.48,.60)+vec3(.74,.52,.34)*min(f,3.4));
 }
 void main(){
   vec2 u = vec2(v.x,1.-v.y)*view.xy+view.zw, b = turned > .5 ? 1.-u.yx : u, p = vec2(b.x, b.y*${AS.toFixed(6)}), c = cellOf(p);
@@ -287,18 +290,19 @@ export function makeSea(gl, o = {}) {
   // the sea at rest: everything under its level is full
   { const f = new Float32Array(NX * NY * 4); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) f[(j * NX + i) * 4] = Math.max(0, -((Y0 + (j + .5) * dx - .515) * .08)); for (const q of [Q.now, Q.next]) { gl.bindTexture(gl.TEXTURE_2D, q.tex[0]); gl.texImage2D(gl.TEXTURE_2D, 0, fine ? gl.RGBA32F : gl.RGBA16F, NX, NY, 0, gl.RGBA, gl.FLOAT, f); } }
 
-  const sea = { NX, NY, dx, fine, soft: !!soft, time: 0, waves: [[0, 0, .5, 0], [0, 0, .5, 0]], shape: [[0, 0, .5, 0], [0, 0, .5, 0]], lap: [.0045, 0, 2], pull: [0, 0], hand: [0, 0, 0, 0], grip: [0, 0, 0, .1], bury: 0, show: 0, tall: [0, 0, .006], here: dot, then: dot, none: dot, body: [.5, .84, .305], floats: false, strokes: [], nib: [.020, .015], wipe: 0, dug: 0, fresh: false };
+  const sea = { NX, NY, dx, fine, soft: !!soft, time: 0, waves: [[0, 0, .5, 0], [0, 0, .5, 0]], shape: [[0, 0, .5, 0], [0, 0, .5, 0]], lap: [.0045, 0, 2], pull: [0, 0], hand: [0, 0, 0, 0], grip: [0, 0, 0, .1], bury: 0, show: 0, tall: [0, 0, .006], here: dot, then: dot, none: dot, body: [.5, .84, .305], floats: false, tied: 1, strokes: [], nib: [.020, .015], wipe: 0, dug: 0, fresh: false };
   const rnd = o.random || Math.random;
-  sea.wave = (a, x = .5, bend = 0, tail = .5) => { const i = sea.waves[0][0] > 0 && sea.waves[0][1] < 4 ? 1 : 0; sea.waves[i] = [a * (fine ? 1 : 1.25), 0, x, bend]; sea.shape[i] = [rnd(), rnd(), tail, 0]; };
+  sea.wave = (a, x = .5, bend = 0, tail = .5, slant = 0) => { const i = sea.waves[0][0] > 0 && sea.waves[0][1] < 4 ? 1 : 0; sea.waves[i] = [a * (fine ? 1 : 1.25), 0, x, bend]; sea.shape[i] = [rnd(), rnd(), tail, slant]; };
   // floats: a shell that the water can carry lies there; back puts it where it was
   let back = true; sea.lay = (floats) => { sea.floats = floats; back = true; sea.fresh = true; };
   sea.step = (dt) => { // dt: the seconds that have passed
     gl.disable(gl.BLEND); sea.time += dt; for (const w of sea.waves) w[1] += dt; const turned = sea.turned ? 1 : 0, floats = sea.floats ? 1 : 0;
     const line = sea.strokes.splice(0, 6); if (line.length) sea.dug = 1; if (sea.dug) { run(P.sand, R.next, { R: R.now.tex[0], S: S.tex[0], J: sea.here, turned, stroke: [...line.flat(), ...Array(24 - 4 * line.length).fill(0)], nib: [...sea.nib, line.length], wipe: sea.wipe, dt }); R.flip(); }
-    if (floats) { run(P.body, Z.next, { Z: Z.now.tex[0], S: S.tex[0], body: [...sea.body, back ? 1 : 0], dt }); Z.flip(); back = false; }
+    if (floats) { run(P.body, Z.next, { Z: Z.now.tex[0], S: S.tex[0], body: [...sea.body, back ? 1 : 0], tied: sea.tied, dt }); Z.flip(); back = false; }
     run(P.touch, Q.next, { Q: Q.now.tex[0], J: sea.here, K: sea.then, R: R.now.tex[0], T: T.now.tex[0], Z: Z.now.tex[0], dt, turned, show: sea.show, floats, tall: sea.tall, body: sea.body, hand: sea.hand, grip: sea.grip }); Q.flip();
     const fast = sea.waves.some((w) => w[0] > 0 && w[1] < 6) || sea.grip[0] > 0 ? 2.7 : 1.3 + 1.6 * Math.abs(sea.pull[0]), n = Math.max(1, Math.ceil(dt * fast / dx / (o.cfl || .85))), h = dt / n;
-    for (let i = 0; i < n; i++) for (const ax of i & 1 ? [[0, 1], [1, 0]] : [[1, 0], [0, 1]]) { run(P.sweep, Q.next, { Q: Q.now.tex[0], N: [NX, NY], ax, dt: h, dx, now: sea.time + i * h, pullg: sea.pull, big: sea.waves.flat(), shape: sea.shape.flat(), lap: sea.lap }); Q.flip(); }
+    const big = sea.waves.flat(), shape = sea.shape.flat(); for (let i = 0; i < n; i++) { big[1] = sea.waves[0][1] - dt + (i + 1) * h; big[5] = sea.waves[1][1] - dt + (i + 1) * h; // the wave rises at every small step: once a picture, it would come in as stairs
+      for (const ax of i & 1 ? [[0, 1], [1, 0]] : [[1, 0], [0, 1]]) { run(P.sweep, Q.next, { Q: Q.now.tex[0], N: [NX, NY], ax, dt: h, dx, now: sea.time + i * h, pullg: sea.pull, big, shape, lap: sea.lap }); Q.flip(); } }
     run(P.surf, S, { Q: Q.now.tex[0], T: T.now.tex[0] }); run(P.lean, L, { S: S.tex[0], px: [1 / FX, 1 / FY] });
     run(P.carry, T.next, { S: S.tex[0], L: L.tex[0], T: T.now.tex[0], dt, px: [1 / FX, 1 / FY], fresh: sea.fresh ? 1 : 0, bury: sea.bury, seed: [sea.shape[0][0] * 6.3, sea.shape[0][1] * 6.3] }); T.flip(); sea.fresh = false;
     run(P.drift, O.next, { S: S.tex[0], O: O.now.tex[0], T: T.now.tex[0], dt }); O.flip();
@@ -312,10 +316,10 @@ export function makeSea(gl, o = {}) {
     gl.useProgram(P.star.p); const u = P.star.u; gl.bindBuffer(gl.ARRAY_BUFFER, glints); gl.bufferData(gl.ARRAY_BUFFER, list, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, S.tex[0]);
     gl.uniform1i(u.S[0], 0); gl.uniform4fv(u.view[0], view); gl.uniform1f(u.size[0], size); gl.uniform1f(u.turned[0], sea.turned ? 1 : 0); gl.uniform3fv(u.tint[0], tint); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.drawArrays(gl.POINTS, 0, list.length / 3); gl.disable(gl.BLEND);
   };
-  const PW = 28, PH = 48, felt = new Uint8Array(PW * PH * 4), small = target(PW, PH, plain(PW, PH, '8')), box = gl.createBuffer(); let post = null; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, box); gl.bufferData(gl.PIXEL_PACK_BUFFER, felt.length, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-  sea.feel = () => { // never waits for the graphics chip: the answer comes a few pictures later
+  const PW = 28, PH = 48, felt = new Uint8Array(PW * PH * 4), small = target(PW, PH, plain(PW, PH, '8')), box = gl.createBuffer(); let post = null;
+  sea.feel = () => { // never waits for the graphics chip: the answer comes a few pictures later, each one in a fresh box (Chrome complains about one used twice)
     if (post) { const s = gl.clientWaitSync(post, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(post); post = null; if (s === gl.WAIT_FAILED) return; gl.bindBuffer(gl.PIXEL_PACK_BUFFER, box); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, felt); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); sea.felt = true; }
-    run(P.feel, small, { S: S.tex[0], T: T.now.tex[0] }); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, box); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); post = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    run(P.feel, small, { S: S.tex[0], T: T.now.tex[0] }); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, box); gl.bufferData(gl.PIXEL_PACK_BUFFER, felt.length, gl.STREAM_READ); gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); post = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   };
   const cell = (x, y) => 4 * (Math.min(PH - 1, Math.max(0, (y - Y0) / (Y1 - Y0) * PH | 0)) * PW + Math.min(PW - 1, Math.max(0, (x - X0) / (X1 - X0) * PW | 0)));
   sea.wet = (x, y) => (sea.felt ? felt[cell(x, y)] / 255 : y < .54 ? 1 : 0); // is there water there

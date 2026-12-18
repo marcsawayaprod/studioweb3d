@@ -1,11 +1,11 @@
-// A.CONSTANT, « La vague » (version 3): the sea washes a name and a piece off the sand, and leaves the next ones.
-// The sand, the shell, the jewels and their names are pictures (design/photo/). The sea is computed live, with its weight and its slope
-// (mer.js): a finger pulls it or digs in the sand, a tilt of the phone sends it to one side, and the shell is light enough to be carried off.
+// A.CONSTANT, « La vague » (version 4): a swipe calls the wave, which washes a name and a piece off the sand and leaves the next ones. Nothing else changes
+// the piece: the sea can be pulled and the sand written in for as long as one likes, and gestes.js shows how, on the real beach.
+// The sand, the shell, the jewels and their names are pictures (design/photo/). The sea is computed live, with its weight and its slope (mer.js).
 // Team only, after the #: k=1 starts on that piece · t=3.2 holds the wave at that second · auto plays by itself · bare hides the words ·
 // rec waits for a recorder, which moves the time itself (window.tick, design/film/record.mjs) · info writes how this device is doing.
 
 const $ = (id) => document.getElementById(id), root = document.documentElement;
-const stage = $('stage'), words = $('words'), nameEl = $('name'), lineEl = $('line'), byEl = $('by'), sheet = $('sheet'), bell = $('sound'), level = $('level');
+const stage = $('stage'), words = $('words'), nameEl = $('name'), lineEl = $('line'), byEl = $('by'), sheet = $('sheet'), bell = $('sound'), level = $('level'), road = $('road');
 const hp = new URLSearchParams(location.hash.slice(1));
 const HOLD = hp.has('t') ? +hp.get('t') : -1, AUTO = hp.has('auto'), REC = hp.has('rec');
 let virtual = 0; const clock = () => (REC ? virtual : performance.now());
@@ -19,7 +19,7 @@ const along = (T, x) => { if (x <= T[0][0]) return T[0][1]; for (let i = 1; i < 
 const VIA = 'wa'; // 'tel' calls the boutiques' landlines instead of writing on WhatsApp: the one word to change
 const SHOPS = { b1: { wa: '2250506250625', tel: '+2252721351009' }, b2: { wa: '2250709020909', tel: '+2252722442095' } };
 const STORY = JSON.parse($('story').textContent);
-const after = (k) => (k >= STORY.length - 1 ? 1 : k + 1);
+const at = (i) => ((i % STORY.length) + STORY.length) % STORY.length; // the pieces lie in a ring, like the stones of a necklace
 let k = clamp(+(hp.get('k') || 0), 0, STORY.length - 1);
 
 // ---------------- the picture and its place on the screen ----------------
@@ -27,36 +27,43 @@ const VIEWS = {
   phone: { w: 1152, h: 2048, cut: [.5, .7], word: [.14, .785] },     // cut: how much of what does not fit is taken from the left / the top
   desk: { w: 2048, h: 1152, cut: [.15, .5], word: [.058, .592] },   // word: where the name in the sand starts, and where it ends below. index.html says it too (--wx, --wy), for the first picture
 };
-let view, V, M = [1, 1, 0, 0], vw = 0, vh = 0;
+let view, V, M = [1, 1, 0, 0], vw = 0, vh = 0, zone = { l: 0, t: 0, w: 0, h: 0 }; // zone: where the words are
 function place() {
   vw = root.clientWidth; vh = stage.clientHeight;
   const was = view; view = vw / vh >= .9 ? 'desk' : 'phone'; V = VIEWS[view];
   const s = Math.max(vw / V.w, vh / V.h), W = V.w * s, H = V.h * s, x = (W - vw) * V.cut[0], y = (H - vh) * V.cut[1];
   M = [vw / W, vh / H, x / W, y / H];
   root.style.setProperty('--wx', (V.word[0] * W - x).toFixed(1) + 'px'); root.style.setProperty('--wy', (V.word[1] * H - y).toFixed(1) + 'px');
-  root.dataset.view = view; fit();
+  root.dataset.view = view; fit(); zone = { l: words.offsetLeft, t: words.offsetTop, w: words.offsetWidth, h: words.offsetHeight };
   return was && was !== view;
 }
-function fit() { // large letters (a phone's own setting) take all the room there is under the name, and no more
-  const over = () => words.scrollHeight > words.clientHeight + 1 || [...words.children].some((e) => e.offsetWidth > words.clientWidth + 1);
-  let f = 1; words.style.setProperty('--fit', f); words.classList.remove('tight'); if (!over()) return;
-  words.classList.add('tight'); while (over() && f > .5) words.style.setProperty('--fit', f = +(f - .03).toFixed(2)); // the second hint goes first
+function fit() { // large letters (a phone's own setting) take all the room there is under the name, and no more. Where even that is too little, the thread of stones goes: a swipe needs no button
+  const over = () => [...words.children].some((e) => e.offsetTop + e.offsetHeight > words.clientHeight + 1 || e.offsetWidth > words.clientWidth + 1);
+  const size = () => { let f = 1; words.style.setProperty('--fit', f); words.classList.remove('tight'); if (over()) { words.classList.add('tight'); while (over() && f > .5) words.style.setProperty('--fit', f = +(f - .03).toFixed(2)); } return f; };
+  words.classList.remove('short'); if (size() < .82) { words.classList.add('short'); size(); }
 }
 place(); if (document.fonts) document.fonts.ready.then(fit);
 const ext = /\.avif$/.test(stage.querySelector('img').currentSrc) ? 'avif' : 'webp'; // the browser has already chosen, for the first picture
 const pic = (n) => `assets/img/${view}-${n}.${ext}`; // the still pictures, with the beach picture's own sea
 
-// ---------------- the words ----------------
+// ---------------- the words, and the thread of stones that says where we are ----------------
+let came = 0; // the side the next words come from (1: the right), because the finger went the other way
+const mark = (i) => road.style.setProperty('--at', i), slide = (x, held) => { words.classList.toggle('held', held); words.style.setProperty('--dx', x.toFixed(1) + 'px'); };
 function say(i) {
   const s = STORY[i]; nameEl.textContent = s.name; lineEl.textContent = s.line; byEl.textContent = s.by || ''; byEl.hidden = !s.by;
-  words.dataset.k = i; stage.setAttribute('aria-label', s.alt); fit();
+  words.dataset.k = i; stage.setAttribute('aria-label', s.alt); mark(i); fit();
 }
-const talk = (on) => words.classList.toggle('in', on);
+function talk(on) {
+  if (on && came) { slide(came * 44, true); words.getBoundingClientRect(); } came = on ? 0 : came;
+  slide(on ? 0 : -came * 60, false); words.classList.toggle('in', on);
+}
+const follow = (x) => { slide(x * .32, true); mark((k - clamp(x / vw, -.45, .45)).toFixed(3)); }; // under a finger that swipes, they go a third of the way with it
 
 // ---------------- the boutiques ----------------
 const link = (id) => (VIA === 'tel' ? 'tel:' + SHOPS[id].tel : 'https://wa.me/' + SHOPS[id].wa + '?text=' + encodeURIComponent(STORY[k].msg));
 let open = false;
 function openSheet() {
+  hush();
   for (const id of ['b1', 'b2']) { $(id).href = link(id); if (VIA === 'tel') $(id).removeAttribute('target'); }
   if (sheet.showModal) sheet.showModal(); else sheet.setAttribute('open', '');
   requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('up')));
@@ -121,23 +128,24 @@ document.addEventListener('visibilitychange', () => {
   if (sound) document.hidden ? sound.c.suspend() : wake(); if (silent && document.hidden) silent.pause(); else if (silent && bell.getAttribute('aria-pressed') === 'true') silent.play().catch(() => {});
 });
 
-// ---------------- without a live sea, or without motion: the same pictures, one touch to the next ----------------
+// ---------------- without a live sea, or without motion: the same pictures, one swipe to the next ----------------
+let page = null; // what a swipe does there
 function stills() {
-  if (phase === 'stills') return; root.classList.add('stills'); phase = 'stills';
+  if (phase === 'stills') return; root.classList.add('stills'); phase = 'stills'; if (guide) guide.stop();
   let img = stage.querySelector('img'), busy = false;
   const show = async (i) => {
     if (busy) return; busy = true; talk(false);
     const n = new Image(), cv = stage.querySelector('canvas'); n.className = 'over'; n.alt = STORY[i].alt; n.src = pic(STORY[i].id);
-    try { await Promise.race([n.decode(), new Promise((_, no) => setTimeout(no, 12000))]); } catch (_) { // not here: the picture before stays, the next touch asks again
-      n.src = ''; if (img.closest('picture')) { if (cv) cv.remove(); k = 0; say(0); } busy = false; return talk(true);
+    try { await Promise.race([n.decode(), new Promise((_, no) => setTimeout(no, 12000))]); } catch (_) { // not here: the picture before stays, the next swipe asks again
+      n.src = ''; if (img.closest('picture')) { if (cv) cv.remove(); k = 0; say(0); } busy = false; came = 0; return talk(true);
     }
     stage.append(n); requestAnimationFrame(() => requestAnimationFrame(() => n.classList.add('on')));
     setTimeout(() => { if (img.closest('picture')) img.closest('picture').remove(); else img.remove(); if (cv) cv.remove(); img = n; k = i; say(i); talk(true); busy = false; }, 420);
   };
+  page = (dir) => { came = dir; show(at(k + dir) || (dir > 0 ? 1 : STORY.length - 1)); }; // from jewel to jewel: the shell has no still of its own
   show(k || 1); stage.removeAttribute('role'); stage.removeAttribute('aria-label');
-  let from = null; stage.addEventListener('click', () => show(after(k)));
-  stage.addEventListener('pointerdown', (e) => { from = e; }); stage.addEventListener('pointerup', (e) => { if (from && Math.hypot(e.clientX - from.clientX, e.clientY - from.clientY) > 24) show(after(k)); from = null; }); // a swipe does it too
-  addEventListener('keydown', (e) => { if (e.target === stage && (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); show(after(k)); } });
+  let from = null; stage.addEventListener('pointerdown', (e) => { from = e.isPrimary ? e : null; }); // two fingers pinch
+  stage.addEventListener('pointerup', (e) => { const x = from ? e.clientX - from.clientX : 0, y = from ? e.clientY - from.clientY : 0; from = null; if (Math.abs(x) > 24 && Math.abs(x) > Math.abs(y)) swipe(x < 0 ? 1 : -1); });
   addEventListener('resize', () => { if (place()) show(k); });
 }
 
@@ -174,72 +182,124 @@ function texture(im, data) { // data: the foam, whose points are measures and ar
 }
 
 // ---------------- the wave ----------------
-const BIG = .05, SHOW = [2.3, 4], TALK = 4.4, OVER = 5.7; // its height, when it uncovers the next piece, when the words come back, when the sea is calm again
-let waves = 0, gl, sea = null, phase = 'rest', T = 0, pend = -1, t0 = clock(), born = 0, ended = -1e9, touched = -1e9, gleam = 0, drew = 0, late = 0; const on = { wide: 1080 }; // on: the pictures on the screen
+const BIG = .05, SHOW = [2.2, 3.5], TALK = 4, OVER = 5.3, RUSH = 1.4, SLANT = .25, PUSH = .45; // its height, when it uncovers the next piece, when the words come back, when the sea is calm again; how much faster it goes for a swipe, how much sooner it comes on the side the finger left, how hard the swipe leans the sea (qa/self4/cover.mjs)
+let waves = 0, gl, sea = null, phase = 'rest', T = 0, to = 0, play = false, next = 0, t0 = clock(), born = 0, ended = -1e9, talked = 0, touched = -1e9, gleam = 0, drew = 0, hides = false, late = 0; // to: the piece the wave will leave. play: it leaves the same one. next: the swipes that wait their turn. drew: when the sand was last written in. hides: where the words go
+const on = { wide: 1080 }; // the pictures on the screen
 function put(i) { // piece i lies on the beach
-  [on.a, sea.here] = names(i).map((n) => tex[n]); on.b = sea.then = sea.none; on.s = tex['sable-' + view]; on.wide = V.w === 2048 ? 2048 : 1080; sea.tall = [i ? .0035 : .012, .0035, .006]; sea.show = sea.bury = sea.wipe = 0; sea.lay(!i);
+  [on.a, sea.here] = names(i).map((n) => tex[n]); on.b = sea.then = sea.none; on.s = tex['sable-' + view]; on.wide = V.w === 2048 ? 2048 : 1080; sea.tall = [i ? .0035 : .012, .0035, .006]; sea.show = sea.bury = sea.wipe = 0; sea.tied = 1; sea.lay(!i);
 }
 const nib = () => { sea.nib = view === 'desk' ? [.013, .0105] : [.020, .015]; }; // how wide and how deep the finger goes into the sand
 const soon = (i) => names(i).reduce((n, x) => n + (tex[x] ? 0 : x in miss ? miss[x] : 1e9), 0) <= 1.8 * net(); // what the wave still lacks will be here when it needs it
-function start(x = .5, finger) { // a wave leaves, where the finger called it
-  if (phase !== 'rest' || open) return;
-  const n = after(k); if (!has(n)) piece(n).catch(() => {}); if (!soon(n)) { pend = x; return; }
-  pend = -1; phase = 'wave'; root.dataset.waves = ++waves; sea.bury = 1; T = late = drew = 0; talk(false); sea.wave(BIG * (1 + .18 * ease(1.35, 1.66, low)), x, .1, .32); low = 0; if (finger && !sound && !REC) bell.classList.add('ask'); if (finger && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+function go(dir, x = .5, finger) { // a wave leaves. dir: 1, the next piece; -1, the one before; 0: the sea is only played with, and the piece stays
+  if (phase !== 'rest' || open) return; const n = at(k + dir); if (dir && !has(n)) piece(n).catch(() => {}); if (dir && !soon(n)) { next = dir; return; }
+  next = T = late = talked = 0; phase = 'wave'; to = n; play = !dir; sea.bury = sea.tied = 0; sea[play ? 'tied' : 'bury'] = 1; root.dataset.waves = ++waves; root.dataset.to = to; talk(false);
+  sea.wave(BIG * (1 + .18 * ease(1.35, 1.66, low)), x, .1, .32, view === 'phone' ? SLANT * Math.sign(dir) : 0); low = 0; if (finger && !sound && !REC) bell.classList.add('ask'); if (finger && navigator.vibrate) try { navigator.vibrate(12); } catch (_) {}
+}
+function swipe(dir, finger) { // the only thing that changes the piece. The sea leans the way the finger went, and the wave follows
+  if (open) return; if (phase === 'stills') return page(dir); hush(); if (guide) guide.did('swipe'); came = dir; push(-dir * PUSH);
+  if (phase === 'wave' && T < 2) { to = at((play ? k : to) + dir); play = false; sea.bury = 1; sea.tied = 0; root.dataset.to = to; mark(to); piece(to).catch(() => {}); return; } // nothing is uncovered yet: the wave on its way will leave that one
+  const n = clamp(next + dir, -3, 3); next = n; mark(at((phase === 'wave' ? to : k) + n)); if (phase === 'rest' && n) go(n, .5, finger);
 }
 function tide(dt) { // it runs by itself: up the beach, over the piece, and back
-  const n = after(k), here = has(n); T += dt; if (here) [on.b, sea.then] = names(n).map((x) => tex[x]);
+  const n = to, here = play || has(n); T += dt; if (!play && here) [on.b, sea.then] = names(n).map((x) => tex[x]);
   if (!here && T > SHOW[0]) { T = SHOW[0]; if (!(late % 180)) piece(n).catch(() => {}); if (++late === 400) talk(true); return; } // the network let go: the beach stays bare until the piece is there
   if (here && late > 60) { late = 0; T = 0; talk(false); sea.wave(BIG * .9, .5, .1, .32); } late = 0;
-  sea.show = ease(...SHOW, T); sea.wipe = T > SHOW[0] && T < TALK ? 1.6 : 0;                          // the sand is soaked by now: what was written in it slumps, even where the wave did not go
-  if (T > TALK && !words.classList.contains('in')) { say(n); talk(true); gleam = 1; }
-  if (T > OVER) { k = n; put(k); phase = 'rest'; ended = born = clock(); if (drew < ended - (OVER - TALK) * 1000) drew = 0; // what was written before the words came back has gone with the wave
-    piece(after(k)).catch(() => {}); }
+  sea.show = play ? 0 : ease(...SHOW, T); sea.wipe = T > SHOW[0] && T < TALK ? 1.6 : 0;             // the sand is soaked by now: what was written in it slumps, even where the wave did not go
+  if (T > TALK && !talked && !next) { talked = clock(); if (!play) say(n); talk(true); gleam = 1; }
+  if (T > OVER || (next && T > SHOW[1] + .1)) {
+    ended = clock(); if (drew < (talked || ended)) { drew = ink = 0; hides = lent = false; }                   // what was written before the words came back has gone with the wave
+    if (!play) { k = n; put(k); mark(k); } phase = 'rest'; sea.wipe = 0; piece(at(k + 1)).then(() => piece(at(k - 1))).catch(() => {});
+  }
 }
 
 // ---------------- the hand ----------------
-// What begins in the water pulls the water; what begins on the sand digs in it. Near enough to the piece, the big wave follows.
-const spot = (e) => { const u = e.clientX / vw * M[0] + M[2], w = e.clientY / vh * M[1] + M[3]; return view === 'desk' ? [1 - w, (1 - u) * 16 / 9] : [u, w * 16 / 9]; }; // from the screen to the beach
-let hand = null, over = null, tilt = [0, 0], lift = 0, low = 0, inked = -1e9; // low: how far down the beach something is written; the next wave goes and gets it. inked: when the last stroke was
-stage.addEventListener('pointerdown', (e) => {
-  if (e.button || hand) return; const [x, y] = spot(e); hand = { id: e.pointerId, finger: e.pointerType !== 'mouse', x, y, px: x, py: y, dx: x, dy: y, y0: y, vx: 0, vy: 0, way: 0, at: performance.now(), on: Math.hypot(x - .5, y - .83) < .25, wet: sea ? Math.max(sea.wet(x, y), sea.wet(x, y - .06)) > .35 : y < .56 }; lift = hand.wet ? .10 : 0;
-  try { stage.setPointerCapture(e.pointerId); } catch (_) {}
-});
-const line = [], dig = (x, y) => { const h = hand, d = Math.hypot(x - h.dx, y - h.dy); if (h.wet || d < .006) return; if (d < .5) line.push([h.dx, h.dy, x, y]); h.dx = x; h.dy = y; }; // its path in the sand, point by point
-stage.addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'mouse') tilt = [e.clientX / vw * 5, e.clientY / vh * 5]; const [x, y] = spot(e);
-  if (hand && e.pointerId === hand.id) {
-    for (const c of (!hand.wet && e.getCoalescedEvents && e.getCoalescedEvents()) || []) dig(...spot(c)); dig(x, y); hand.way += Math.hypot(x - hand.x, y - hand.y); hand.x = x; hand.y = y;
-  } else if (!hand && e.pointerType === 'mouse') { over = over || { px: x, py: y, vx: 0, vy: 0 }; over.x = x; over.y = y; }
-});
-stage.addEventListener('pointerleave', () => { over = null; });
-const up = (e) => { // a touch, or a throw of the water, calls the wave
-  if (!hand || e.pointerId !== hand.id) return; const h = hand, t = clock(), quick = performance.now() - h.at < 350, dot = h.way < .012, sand = !h.wet && !h.on, writes = sand && t - inked < 1200; hand = null; touched = t; if (dot) line.length = 0;
-  if (dot && writes) { line.push([h.x - .002, h.y, h.x + .002, h.y]); drew = inked = t; }                                             // the dot on an i
-  else if (sand && (h.way > .03 || (writes && !dot))) { drew = quick && phase === 'rest' && t - inked > 4000 ? t - 2500 : t; inked = t; } // a swipe, or the first stroke of a letter? the wave waits a moment for the next one
-  else if (quick || (h.wet && (h.vy > .5 || h.y - h.y0 > .12))) start(clamp(h.x, .15, .85), h.finger);
+// What begins in the water pulls the water; what begins on the sand digs in it; a quick stroke to the side, or any stroke to the side on the piece, is a swipe.
+const spot = (x, y) => { const u = x / vw * M[0] + M[2], w = y / vh * M[1] + M[3]; return view === 'desk' ? [1 - w, (1 - u) * 16 / 9] : [u, w * 16 / 9]; }; // from the screen to the beach
+const sight = ([x, y]) => { const [u, w] = view === 'desk' ? [1 - y * 9 / 16, 1 - x] : [x, y * 9 / 16]; return [(u - M[2]) / M[0] * vw, (w - M[3]) / M[1] * vh]; };    // and back
+let hand = null, thumb = null, ghost = null, over = null, tilt = [0, 0], lift = 0, low = 0, inked = -1e9, ink = 0, lent = false, rub = 0; // ghost: the finger of the guide. low: how far down the beach something is written; the next wave goes and gets it. inked: when the last stroke was. ink: how much of it is under the words. lent: it is the guide's, not the visitor's. rub: how long the sand still takes to close over it
+const hush = () => { if (guide) guide.stop(); if (lent) { lent = hides = false; drew = ink = low = line.length = 0; rub = .35; } }; // the guide leaves, and what it wrote with it
+const hold = (x, y) => { const wet = sea ? Math.max(sea.wet(x, y), sea.wet(x, y - .06)) > .35 : y < .56; lift = wet ? .10 : 0; const on = Math.hypot(x - .5, y - .83) < .28; return { x, y, px: x, py: y, dx: x, dy: y, y0: y, vx: 0, vy: 0, way: 0, on, near: on || (view === 'phone' && !wet && Math.abs(y - .83) < .3), wet }; }; // on: it begins on the piece, near: or on the sand beside it
+const under = (e) => e.clientY > zone.t - 6 && e.clientX > zone.l - 12 && e.clientX < zone.l + zone.w + 12; // where the words are
+const down = (e) => {
+  if (hand && e.pointerId !== hand.id) { // one more finger. A thumb that lay still only holds the phone: it gives way. Two that come together pinch, and a pinch is not a swipe
+    if (hand.finger && hand.way < .012 && clock() - hand.at > 350) { thumb = hand; hand = null; } else if (!hand.go || clock() - hand.at < 250) { hand.two = true; if (hand.go) { hand.go = 0; slide(0, false); mark(k); } }
+  }
+  if (e.button || hand || phase === 'stills') return; const x = e.clientX, y = e.clientY, b = e.currentTarget === words, r = road.getBoundingClientRect(); if (!b) { hush(); ghost = null; if (sea) nib(); }
+  hand = Object.assign(hold(...spot(x, y)), { id: e.pointerId, finger: e.pointerType !== 'mouse', at: clock(), sx: x, sy: y, cx: x, cy: y, len: 0, log: [], go: 0, b });
+  if (b || (words.classList.contains('in') && x > r.left - 8 && x < r.right + 8 && y > r.top - 12 && y < r.bottom + 12)) { hand.near = hand.word = true; hand.wet = false; } // it begins on a button or on the thread of stones: to the side it is a swipe, and it never digs
+  if (!b) try { stage.setPointerCapture(e.pointerId); } catch (_) {}                        // a button keeps its own touch, or it could not be pressed
 };
-stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+stage.addEventListener('pointerdown', down); words.addEventListener('pointerdown', down);
+const line = [], dig = (h, x, y) => { const d = Math.hypot(x - h.dx, y - h.dy); if (h.wet || h.on || h.word || d < .006) return; if (d < .5) line.push([h.dx, h.dy, x, y]); h.dx = x; h.dy = y; }; // its path in the sand, point by point
+function reads(h) { // is this a swipe? how far it has gone to the side, in widths of a phone (a thumb is no longer on a tablet; a mouse goes further): straight, at any speed over the piece, fast elsewhere
+  const t = clock(), X = h.cx - h.sx, Y = h.cy - h.sy, wide = Math.min(vw, h.finger ? 430 : 900), was = h.log.find((p) => t - p[0] < 200) || [h.at, h.sx]; h.pace = Math.max(Math.abs(X) / (t - h.at + 1), Math.abs(h.cx - was[1]) / (t - was[0] + 1)) * 1000 / wide;
+  const least = h.near ? 0 : h.wet ? view === 'phone' ? 1.3 : !h.finger ? 1e9 : X < 0 && t - h.at > 260 ? 1.9 : 1.3 : Math.abs(X) > .4 * wide ? .7 : h.finger ? 1.3 : 1.4; // in the water one plays in every direction: only a flick is a swipe, and on a wide screen, where the sea itself is pulled to the left, a short one, never a mouse's. Whoever writes may cross a t or underline a name
+  return h.two || h.pace < least || Math.abs(X) < 1.5 * Math.abs(Y) || h.len > 1.3 * Math.hypot(X, Y) || (!h.near && !h.wet && drew && t - inked < 2500) ? 0 : X / wide;
+}
+const enough = (h) => h.word ? .13 : h.near ? h.pace > .5 && clock() - h.at < 320 ? .06 : .13 : h.finger && h.pace > 1.3 ? .12 : h.wet ? .17 : .2; // and is it far enough? A flick counts sooner than a drag (qa/self4/strokes.mjs draws the map)
+const move = (e) => {
+  if (e.pointerType === 'mouse') tilt = [e.clientX / vw * 5, e.clientY / vh * 5]; const [x, y] = spot(e.clientX, e.clientY), h = hand;
+  if (thumb && e.pointerId === thumb.id) { if (h && Math.hypot(e.clientX - thumb.cx, e.clientY - thumb.cy) > 16) h.two = true; return; }
+  if (h && e.pointerId === h.id) {
+    if (!h.finger && !e.buttons) return up({ type: 'pointercancel', pointerId: h.id });     // a mouse let go where the page could not see it
+    for (const c of (!h.wet && e.getCoalescedEvents && e.getCoalescedEvents()) || []) dig(h, ...spot(c.clientX, c.clientY)); dig(h, x, y); const went = Math.hypot(x - h.x, y - h.y); h.way += went; h.x = x; h.y = y;
+    const X = e.clientX - h.cx; h.len += Math.hypot(X, e.clientY - h.cy); h.cx = e.clientX; h.cy = e.clientY; h.log.push([clock(), h.cx]); if (h.log.length > 24) h.log.shift();
+    const was = h.go; h.go = reads(h); if (Math.abs(h.go) > .035) { if (h.b && !was) hush(); follow(h.cx - h.sx); if (h.on) { tilt[0] += X / vw * 9; gleam = Math.max(gleam, .5); } } else if (was) { h.go = 0; slide(0, false); mark(k); }
+    if (!h.wet && !h.on && !h.word && under(e) && (ink += went) > .1) hides = true;                                   // a scratch does not send the words away, a letter does
+  } else if (!h && e.pointerType === 'mouse' && e.target === stage) { over = over || { px: x, py: y, vx: 0, vy: 0 }; over.x = x; over.y = y; }
+};
+addEventListener('pointermove', move); // anywhere, even outside the window: a mouse that began on a button is not held by it
+stage.addEventListener('pointerleave', () => { over = null; });
+const up = (e) => {
+  if (thumb && e.pointerId === thumb.id) thumb = null; if (!hand || e.pointerId !== hand.id) return; const h = hand, t = clock(), far = reads(h); hand = null; touched = t; if (h.go) { slide(0, false); mark(k); }
+  if (e.type !== 'pointercancel') {
+    if (Math.abs(far) > enough(h)) { if (hides && !drew) drew = t; if (h.b) ate = t; return swipe(far < 0 ? 1 : -1, h.finger); }
+    if (h.word) return;
+    if (h.way < .012) { // a touch: a ring in the water, a glint on the stones, a print in the sand or the dot on an i
+      if (!h.wet && !h.on) { line.push([h.x - .002, h.y, h.x + .002, h.y]); if (t - inked < 1200) drew = inked = t; } else if (h.on) { gleam = 1.6; if (guide) guide.ask(); } return;
+    }
+    if ((h.wet || h.on) && !h.go && !h.two && (h.vy > .5 || h.y - h.y0 > .12)) { if (guide) guide.did('pull'); return go(0, clamp(h.x, .15, .85), h.finger); } // a throw of the water, or a stroke down the piece: the sea goes all the way, and comes back
+  }
+  if (!h.wet && !h.on && h.way > .03) { drew = inked = t; if (guide) guide.did('write'); } else if (hides && !drew) drew = t;
+};
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+let ate = -1e9; addEventListener('click', (e) => { if (clock() - ate < 80) { e.preventDefault(); e.stopPropagation(); } }, true); // a swipe that began on a button does not press it
 const pace2 = (h, dt) => { const f = 1 - Math.exp(-dt * 26), c = (v) => clamp(v, -2.4, 2.4); h.vx += (c((h.x - h.px) / dt) - h.vx) * f; h.vy += (c((h.y - h.py) / dt) - h.vy) * f; return Math.hypot(h.vx, h.vy); };
 function reach(dt) { // what the hand does to the water and to the sand, this picture
-  const h = hand || over; let v = 0, wet = 0; sea.grip = [0, 0, 0, .1];
-  if (line.length && !(hand && hand.way < .012)) { sea.strokes = line.splice(0, 6); for (const s of sea.strokes) low = Math.max(low, s[3]); }
+  const f1 = hand || ghost, h = f1 || over; let v = 0, wet = 0; sea.grip = [0, 0, 0, .1];
+  if (line.length && rub <= 0 && !(f1 && f1.way < .012)) { sea.strokes = line.splice(0, 6); for (const s of sea.strokes) low = Math.max(low, s[3]); }
   if (h) {
     v = pace2(h, dt); sea.hand = [h.x, h.y, h.vx, h.vy]; wet = sea.wet(h.x, h.y); lift = Math.max(0, lift - dt);
-    if (!hand) sea.grip = [7 * clamp(v * 2, 0, 1), 0, 0, .05];                     // a mouse that passes leaves a wake
+    if (!f1) sea.grip = [7 * clamp(v * 2, 0, 1), 0, 0, .05];                     // a mouse that passes leaves a wake
     else if (h.wet) { // the water comes with the finger, all the more as it is drawn fast; a first touch makes a ring
       sea.grip = h.way > .012 ? [14, 9, mix(.013, .030, clamp(h.vy / .9, 0, 1)), .09] : [0.01, lift > 0 ? 26 : 0, .040, .035];
-      if (phase === 'rest' && h.y > .66 && h.y - h.y0 > .06 && h.vy > .05) start(clamp(h.x, .15, .85), h.finger);
-    } else { sea.grip = [6, 0, 0, .05]; if (h.way > .06 && phase === 'rest') talk(false); } // the words leave the sand to whoever writes in it
+      if (hand && phase === 'rest' && h.y > .66 && h.y - h.y0 > .06 && h.vy > .05 && !h.go) { if (guide) guide.did('pull'); go(0, clamp(h.x, .15, .85), h.finger); }
+    } else if (!h.on && !h.word) sea.grip = [6, 0, 0, .05];
+    if (hand && Math.abs(hand.go) > .035) push(clamp((view === 'desk' ? -h.vy : h.vx) * .4, -.6, .6));
     h.px = h.x; h.py = h.y;
   }
-  const f = 1 - Math.exp(-dt * 14), dry = hand && !hand.wet && hand.way > .012; splash += (clamp(v / 1.1, 0, 1) * (hand ? hand.wet ? 1 : wet : wet * .6) - splash) * f; scratch += ((dry ? clamp(v / .8, 0, 1) * (1 - wet) : 0) - scratch) * Math.min(1, f * 1.8);
+  const f = 1 - Math.exp(-dt * 14), dry = f1 && !f1.wet && !f1.on && !f1.word && f1.way > .012; splash += (clamp(v / 1.1, 0, 1) * (f1 ? f1.wet ? 1 : wet : wet * .6) - splash) * f; scratch += ((dry ? clamp(v / .8, 0, 1) * (1 - wet) : 0) - scratch) * Math.min(1, f * 1.8);
 }
-let wheel = 0;
-addEventListener('wheel', (e) => { // a trackpad keeps rolling after the fingers have left: only a new push brings a new wave
-  if (open || phase !== 'rest' || clock() - ended < 700) { wheel = 0; return; }
-  wheel = Math.max(0, wheel + Math.max(e.deltaY, -e.deltaX)); if (wheel > 40) { wheel = 0; start(); }
+const push = (v) => { shove = view === 'desk' ? [0, -v * .5] : [v, 0]; }; let shove = [0, 0]; // a swipe leans the whole sea its way, for a moment (v: -1, to the left of the screen; 1, to the right)
+let wheel = 0, rolled = -1e9, spent = 0;
+addEventListener('wheel', (e) => { // a trackpad keeps rolling after the fingers have left: one push is one piece, and only a silence, or a push the other way, begins another. With ctrl it is a pinch
+  if (e.ctrlKey) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (e.timeStamp - rolled > 260 || d * spent < -3) wheel = spent = 0; rolled = e.timeStamp; if (open) spent = spent || 1e-9; if (spent) return;
+  wheel += d; if (Math.abs(wheel) > 40) step(spent = Math.sign(wheel));
 }, { passive: true });
-addEventListener('keydown', (e) => { if (phase !== 'stills' && !open && (e.key === 'ArrowDown' || ((e.key === ' ' || e.key === 'Enter') && e.target === stage))) { e.preventDefault(); start(); } });
+const step = (d) => { hush(); ghost = null; touched = clock(); swipe(d); }; $('prev').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1));
+addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d && !open && !e.altKey && !e.metaKey && !e.ctrlKey) { e.preventDefault(); if (!e.repeat) step(d); } else if (e.key === 'Escape') hush(); });
+
+// ---------------- the guide: each gesture is shown on the real beach (gestes.js) ----------------
+let guide = null;
+const teach = (m) => m.makeGuide({
+  look: () => ({ vw, vh, desk: view === 'desk', zone, k }), sight, follow: (x) => { slide(x * .09, true); mark((k - clamp(x / vw, -.45, .45)).toFixed(3)); push(clamp(x / vw * 1.2, -.5, .5)); }, let_go: () => { slide(0, false); mark(k); }, wash: () => go(0),
+  clear(on) { hides = on; drew = on ? clock() : 0; }, // the words leave the sand to it
+  touch(p, wet) { // its finger: where it presses, or nothing when it lifts. It has the weight of a real one, and a finer tip
+    if (!p) { if (ghost && ghost.way < .012 && !ghost.wet) line.push([ghost.x - .002, ghost.y, ghost.x + .002, ghost.y]); ghost = null; return; }
+    const [x, y] = spot(...p); if (!ghost) { ghost = Object.assign(hold(x, y), { on: false, wet }); sea.nib = view === 'desk' ? [.0095, .0090] : [.0125, .0115]; return; } dig(ghost, x, y); ghost.way += Math.hypot(x - ghost.x, y - ghost.y); ghost.x = x; ghost.y = y; if (!ghost.wet) { drew = inked = clock(); hides = lent = true; }
+  },
+});
+$('again').addEventListener('click', () => { if (guide) guide.replay(); });
 
 // ---------------- the phone itself: tilted, it sends the sea to one side ----------------
 // What counts is the change: however the phone is held, after a few seconds that is level. An iPhone asks its owner first, so there the button does.
@@ -258,7 +318,7 @@ if (!still) { level.hidden = !(asks && matchMedia('(pointer: coarse)').matches);
 function lean(dt) {
   let x = 0, y = 0; if (tip && level.getAttribute('aria-pressed') === 'true') { flat = flat || [...tip]; const f = 1 - Math.exp(-dt / 8); flat[0] += (tip[0] - flat[0]) * f; flat[1] += (tip[1] - flat[1]) * f; x = tip[0] - flat[0]; y = tip[1] - flat[1]; bar.style.transform = `rotate(${clamp(x * 60, -20, 20).toFixed(1)}deg)`; }
   const now = view === 'desk' ? [-y, -x] : [x, y], f = 1 - Math.exp(-dt * 9), most = [[-.62, .62], [-.30, .24]];
-  now.forEach((v, i) => { calm[i] += (v - calm[i]) * f; sea.pull[i] = clamp((calm[i] + 3.5 * (v - calm[i])) * 2, ...most[i]); }); // a quick tilt throws the water, a slow one lets it run
+  now.forEach((v, i) => { calm[i] += (v - calm[i]) * f; shove[i] *= Math.exp(-dt * 3); sea.pull[i] = clamp((calm[i] + 3.5 * (v - calm[i])) * 2, ...most[i]) + shove[i]; }); // a quick tilt throws the water, a slow one lets it run
 }
 
 // ---------------- picture after picture ----------------
@@ -274,11 +334,11 @@ function flashes(i, time, level) { // the stones
 let dpr = 1, cap = REC ? 3 : 2, slow = 16, last = 0, beat = 0, count = 0, busy = 0;
 function resize() {
   const turned = place(); dpr = Math.min(devicePixelRatio || 1, cap, 2200 / Math.max(vw, vh)); gl.canvas.width = Math.round(vw * dpr); gl.canvas.height = Math.round(vh * dpr);
-  if (turned) { gl.canvas.classList.remove('on'); hand = over = null; show().catch(() => {}); } // the other view has its own pictures; until they are here, the first picture stands in
+  if (turned) { hush(); gl.canvas.classList.remove('on'); hand = over = null; show().catch(() => {}); } // the other view has its own pictures; until they are here, the first picture stands in
 }
 async function show() { // the phone has been turned: the same beach, seen the other way. A wave that was running has done its work meanwhile
-  const v = view, ran = phase === 'wave', i = ran ? after(k) : k; await Promise.all([grab('sable-' + view), piece(i), grab('ecume')]); if (v !== view || phase === 'stills') return;
-  sea.turned = view === 'desk'; nib(); if (ran) { k = i; phase = 'rest'; ended = born = clock(); gleam = 1; say(k); talk(true); } put(k); if (!ran && phase === 'wave') sea.bury = 1; paint(0); gl.canvas.classList.add('on'); piece(after(k)).catch(() => {});
+  const v = view, ran = phase === 'wave', i = ran ? to : k; await Promise.all([grab('sable-' + view), piece(i), grab('ecume')]); if (v !== view || phase === 'stills') return;
+  sea.turned = view === 'desk'; nib(); if (ran) { k = i; phase = 'rest'; ended = clock(); drew = ink = 0; hides = lent = false; gleam = 1; say(k); talk(true); } put(k); if (!ran && phase === 'wave') { sea.bury = play ? 0 : 1; sea.tied = play ? 1 : 0; } paint(0); gl.canvas.classList.add('on'); piece(at(k + 1)).catch(() => {});
 }
 function pace(d) { // a device that cannot keep up gets a slightly coarser picture, twice at most; 30 a second (33 ms) is a phone saving its battery, not a slow one
   if (d > 200) return; slow = slow * .95 + d * .05;
@@ -286,21 +346,27 @@ function pace(d) { // a device that cannot keep up gets a slightly coarser pictu
 }
 function paint(time) {
   sea.draw(M, gl.canvas.width, gl.canvas.height, on);
-  if (phase === 'rest') flashes(k, time, 1 + gleam); else if (T > TALK) flashes(after(k), time, 1 + gleam);
+  if (phase === 'rest' || play) flashes(k, time, 1 + gleam); else if (T > TALK) flashes(to, time, 1 + gleam);
 }
 function draw(now) {
   if (phase === 'stills') return;
   if (!REC) {
     requestAnimationFrame(draw); if (now - last < 11) return; // a screen that asks for 120 pictures a second gets 60
-    if (phase !== 'rest' || hand || splash > .02 || Math.hypot(...sea.pull) > .02) busy = now; if (now - busy > 1200 && now - t0 > 1400 && (beat = !beat)) return; if (now - busy < 1000) pace(now - last);
+    if (phase !== 'rest' || hand || (guide && guide.on) || splash > .02 || Math.hypot(...sea.pull) > .02) busy = now; if (now - busy > 1200 && now - t0 > 1400 && (beat = !beat)) return; if (now - busy < 1000) pace(now - last);
   }
   const dt = clamp((now - last) / 1000, .001, .05), time = (now - t0) / 1000; last = now; if (!gl.canvas.classList.contains('on')) return;
   reach(dt); lean(dt); gleam *= Math.exp(-dt * 1.7);
-  if (phase === 'wave') tide(dt);
-  else if (!hand && !open && (pend >= 0 || (root.dataset.ready && !AUTO && ((k === 0 && now - born > 7000 && now - touched > 3200) || (drew && now - drew > 3200))) || (AUTO && now - born > (k ? 4200 : 2600)))) start(pend >= 0 ? pend : .5);
-  if (pend >= 0 && !hand && now - drew > 6000) talk(true);                                 // the network is slow: the words come back meanwhile
-  sea.lap[0] += ((pend >= 0 ? .011 : .0045) - sea.lap[0]) * (1 - Math.exp(-dt * 2));     // until the next piece is there, the sea swells and waits
-  sea.step(dt); if (!(count++ & 3)) sea.feel(); paint(time); if (note) tell(now);
+  if (guide) guide.step(dt, { calm: (now - Math.max(touched, ended, born)) / 1000, rest: phase === 'rest', busy: !!hand || open || !!next || AUTO, written: hides });
+  const quick = phase === 'wave' && !play ? RUSH : 1, words_ = words.classList.contains('in');
+  if (phase === 'wave') tide(dt * quick);
+  else if (!hand && !open) {
+    if (next) go(next); else if (AUTO && now - Math.max(born, ended) > (k ? 4200 : 2600)) go(1);
+    else if (hides && !guide && now - drew > 14000) go(0);                                  // without the guide, the sea ends up taking what hides the words
+  }
+  if (rub > 0) { rub -= dt; sea.wipe = rub > 0 ? 12 : 0; }
+  if (phase === 'rest' && (hides ? words_ : !words_ && !hand && now - touched > 500)) talk(!hides);   // the words leave the sand to whoever writes there, and come back when it is clean
+  sea.lap[0] += ((next && phase === 'rest' ? .011 : .0045) - sea.lap[0]) * (1 - Math.exp(-dt * 2)); // until the next piece is there, the sea swells and waits
+  sea.step(dt * quick); if (!(count++ & 3)) sea.feel(); paint(time); if (note) tell(now);
 }
 const note = hp.has('info') && document.body.appendChild(Object.assign(document.createElement('output'), { style: 'position:fixed;left:8px;bottom:8px;padding:4px 7px;font-size:12px;background:#000b' })), heard = [];
 function tell(now) { heard.push(now); while (now - heard[0] > 2000) heard.shift(); if (heard.length % 30 === 1) note.textContent = [Math.round((heard.length - 1) * 1000 / (now - heard[0] || 1)) + ' images/s', root.dataset.sea, root.dataset.ink + ' en ' + gl.canvas.width + '×' + gl.canvas.height, sea.fine ? sea.soft ? 'A' : 'B' : 'C', sound ? 'son ' + sound.c.state : 'sans son'].join(' · '); }
@@ -327,10 +393,10 @@ async function scene() {
     took(() => paint(0), 1); let ms = ink(); if (ms > 13) ms = Math.min(ms, ink()); root.dataset.ink = ms.toFixed(1) + ' ms'; if (REC || ms < 13 || cap <= 1) break; cap = cap > 1.5 ? 1.5 : cap > 1.2 ? 1.2 : 1;
   }
   addEventListener('resize', resize); stage.append(cv); paint(0); cv.classList.add('on'); // drawn once before it shows: a page opened in the background, or on a slow phone, never starts black
-  piece(after(k)).then(() => { root.dataset.ready = 1; born = Math.max(born, clock() - 4500); }).catch(() => {}); import('./points.js').then((m) => { FLASH = m.POINTS; }).catch(() => {});
-  if (HOLD >= 0) { await piece(after(k)); if (HOLD > 0) start(); for (let t = 0; t < HOLD; t += 1 / 60) { if (phase === 'wave') tide(1 / 60); sea.step(1 / 60); } paint(1); root.dataset.held = 1; return; }
+  piece(at(k + 1)).then(() => { root.dataset.ready = 1; return piece(at(k - 1)); }).catch(() => {}); import('./points.js').then((m) => { FLASH = m.POINTS; }).catch(() => {}); if (HOLD < 0) import('./gestes.js').then((m) => { guide = teach(m); }).catch(() => {});
+  if (HOLD >= 0) { await piece(at(k + 1)); if (HOLD > 0) go(1); for (let t = 0; t < HOLD; t += 1 / 60) { if (phase === 'wave') tide(1 / 60); sea.step(1 / 60); } paint(1); root.dataset.held = 1; return; }
   t0 = born = last = busy = clock(); draw(last);
-  if (REC) Object.assign(window, { makeSound, voice, tick: (ms) => { virtual += ms; draw(virtual); return [phase === 'rest' ? -1 : T, curve(levels()), sea.stir()]; } });
+  if (REC) Object.assign(window, { makeSound, voice, sea, tick: (ms) => { virtual += ms; draw(virtual); return [phase === 'rest' ? -1 : T, curve(levels()), sea.stir()]; } });
 }
 say(k); if (HOLD < 0) talk(true);
 if (still) stills(); else scene().catch((e) => { console.info('La vague: stills', e && e.message); stills(); });
