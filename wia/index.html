@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Palais Wia, boutique hôtel à Cocody, Abidjan</title>
+<meta name="description" content="Levez le soleil.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Palais Wia">
+<meta property="og:description" content="Levez le soleil.">
+<meta property="og:url" content="https://studioweb3d.com/wia/">
+<meta property="og:image" content="https://studioweb3d.com/wia/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#03171A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2303171A'/%3E%3Ccircle cx='32' cy='38' r='14' fill='%23DEA83A'/%3E%3Crect y='38' width='64' height='26' fill='%2303171A'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/jardin.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/masques.webp" as="image">
+<link rel="preload" href="assets/jardin-gauche.webp" as="image" media="(min-aspect-ratio: 11/10)">
+<link rel="preload" href="assets/masques-gauche.webp" as="image" media="(min-aspect-ratio: 11/10)">
+<link rel="modulepreload" href="assets/scene.js">
+<style>
+:root{
+  --night:#03171A;--ink:#F6F0E4;--accent:#D6A139;--on-accent:#0B1F1E;
+  --display:"Avenir Next Condensed","AvenirNextCondensed-DemiBold","Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif;
+  --text:"Avenir Next","AvenirNext-Regular",system-ui,Roboto,sans-serif;
+  --out:cubic-bezier(.22,1,.36,1);
+  --s1:4px;--s2:8px;--s3:12px;--s4:20px;--s5:32px;--s6:52px;--s7:84px;
+  --margin:24px;
+  --t-verb:min(clamp(96px,75.94px + 5.143vw,150px),20vh);
+  --t-wia:min(clamp(128px,93.83px + 8.762vw,220px),26vh);
+  --t-line:clamp(17px,15.89px + .2857vw,20px);
+  --t-btn:clamp(15px,14.63px + .0952vw,16px);
+  --t-toggle:clamp(12px,11.63px + .0952vw,13px);
+  --t-concept:clamp(10.5px,9.94px + .1429vw,12px);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+html{background:var(--night);accent-color:var(--accent);caret-color:var(--ink);scrollbar-color:var(--accent) var(--night)}
+body{color:var(--ink);font:400 var(--t-line)/1.4 var(--text);-webkit-font-smoothing:antialiased;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--accent);color:var(--on-accent)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#scene:active{cursor:grabbing}
+#scene:focus-visible{outline:2px solid rgba(246,240,228,.92);outline-offset:-8px} /* the keyboard has the scene: a frame inside the screen's edge */
+.still{position:fixed;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.logo{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + var(--s4));width:150px;height:auto;margin-left:-75px;pointer-events:none;animation:arrive-logo .6s var(--out) both}
+.toggle{position:fixed;top:calc(env(safe-area-inset-top) + 18px);min-height:44px;min-width:44px;padding:0 var(--s3);border:0;background:none;color:var(--ink);font:400 var(--t-toggle)/1 var(--text);letter-spacing:.02em;opacity:.86;cursor:pointer;transition:opacity .16s var(--out)}
+.toggle[aria-pressed="true"]{opacity:1;font-weight:600}
+@media (max-height:520px){.toggle{opacity:1}} /* a phone turned sideways: the sun can come near them, so they take the full ink */
+.toggle:active{transform:scale(.97)}
+#gravite{left:calc(env(safe-area-inset-left) + var(--s3))}
+#son{right:calc(env(safe-area-inset-right) + var(--s3))}
+@media (hover:hover) and (pointer:fine){.toggle:hover{opacity:1}}
+.arrive{animation:arrive .6s var(--out) both}
+@keyframes arrive{from{opacity:0;transform:translateY(10px)}}
+@keyframes arrive-logo{from{opacity:0}}
+#guide{position:fixed;inset:0;pointer-events:none}
+.verbe{position:absolute;left:0;right:0;top:17%;text-align:center;font:600 var(--t-verb)/.9 var(--display);font-stretch:condensed;color:var(--ink);transition:opacity .24s var(--out),transform .24s var(--out)}
+#guide.out .verbe{opacity:0;transform:translateY(-14px)}
+.doigt{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:radial-gradient(circle,#FFF8EC 0 28%,rgba(255,248,236,.5) 30% 46%,rgba(255,248,236,0) 72%);opacity:0;will-change:transform,opacity}
+.fin{position:fixed;left:calc(env(safe-area-inset-left) + var(--margin));right:var(--margin);bottom:calc(env(safe-area-inset-bottom) + 44px);max-width:30em;pointer-events:none}
+.fin a{pointer-events:auto}
+.sol{position:fixed;left:0;right:0;bottom:0;height:calc(env(safe-area-inset-bottom) + 104px);background:linear-gradient(to top,rgba(3,23,26,.92) 0,rgba(3,23,26,.88) 26%,rgba(3,23,26,.4) 62%,rgba(3,23,26,0) 100%);pointer-events:none} /* always there: the ground under the concept line */
+.voile{position:fixed;left:0;right:0;bottom:0;height:52%;background:linear-gradient(to top,rgba(3,23,26,.86) 0,rgba(3,23,26,.62) 38%,rgba(3,23,26,0) 100%);pointer-events:none;opacity:0;transition:opacity .9s var(--out)}
+.wia{font:600 var(--t-wia)/.85 var(--display);font-stretch:condensed;letter-spacing:0;margin-left:-.04em}
+.ligne{margin-top:var(--s3);max-width:21em;text-wrap:pretty}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s3);margin-top:var(--s4)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 var(--s4);border-radius:2px;font:600 var(--t-btn)/1 var(--text);text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1px rgba(246,240,228,.5);transition:background-color .15s var(--out),box-shadow .15s var(--out)}
+.btn.or{background:var(--accent);color:var(--on-accent);box-shadow:none}
+.btn:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){.btn:hover{box-shadow:inset 0 0 0 1px var(--ink)}.btn.or:hover{background:#E0AE48}}
+.fin.off{visibility:hidden}
+.fin.off:focus-within{visibility:visible}
+.fin.on .wia{animation:rise .9s var(--out) both}
+.fin.on .ligne{animation:arrive .9s var(--out) .12s both}
+.fin.on .actions{animation:arrive .9s var(--out) .2s both}
+@keyframes rise{from{clip-path:inset(100% -10% -10% -10%);transform:translateY(24px)}to{clip-path:inset(-10% -10% -10% -10%)}}
+body.fini .voile{opacity:1}
+.concept{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + var(--s3));text-align:center;font:400 var(--t-concept)/1.2 var(--text);color:rgba(246,240,228,.55);pointer-events:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (min-aspect-ratio:4/5){
+  .fin{left:calc(env(safe-area-inset-left) + clamp(24px,4.4vw,72px));bottom:calc(env(safe-area-inset-bottom) + clamp(44px,8vh,84px))}
+  .voile{display:none}
+  .fin::before{content:"";position:absolute;z-index:-1;left:calc(-1 * (env(safe-area-inset-left) + clamp(24px,4.4vw,72px)));bottom:calc(-1 * (env(safe-area-inset-bottom) + clamp(44px,8vh,84px)));top:-13vh;width:calc(100% + 8vw);background:linear-gradient(to right,rgba(3,23,26,.84) 0,rgba(3,23,26,.72) 48%,rgba(3,23,26,0) 100%);-webkit-mask-image:linear-gradient(to top,#000 0,#000 60%,transparent 100%);mask-image:linear-gradient(to top,#000 0,#000 60%,transparent 100%);opacity:0;transition:opacity .9s var(--out)} /* a darkening behind the words only, sized by them: never over the sky */
+  body.fini .fin::before{opacity:1}
+  .verbe{left:calc(env(safe-area-inset-left) + clamp(24px,4.4vw,72px));right:auto;text-align:left}
+}
+@media (prefers-reduced-motion:reduce){
+  .logo,.arrive,.fin.on .wia,.fin.on .ligne,.fin.on .actions{animation:none}
+  .verbe,.toggle,.btn,.voile,.fin::before{transition:none}
+}
+</style>
+</head>
+<body>
+<canvas id="scene" tabindex="0" role="application" aria-label="Le Palais Wia côté jardin, la piscine et son arche, la nuit. Le soleil dort dans la maison." aria-describedby="consigne"></canvas>
+<img class="logo" src="assets/palais-wia.png" width="271" height="72" alt="Palais Wia, boutique hôtel">
+<button id="gravite" class="toggle" type="button" aria-pressed="false" aria-describedby="incliner" hidden>Gravité</button>
+<button id="son" class="toggle" type="button" aria-pressed="false">Son</button>
+<p id="incliner" class="sr">Inclinez le téléphone pour déplacer le soleil.</p>
+<p id="consigne" class="sr">Glissez le doigt vers le haut pour lever le soleil.</p>
+<div id="guide" aria-hidden="true" hidden><p class="verbe" id="verbe">LEVEZ</p><span class="doigt" id="doigt"></span></div>
+<div class="sol" aria-hidden="true"></div>
+<div class="voile" aria-hidden="true"></div>
+<section id="fin" class="fin off" aria-labelledby="wia">
+  <h1 class="wia" id="wia">WIA</h1>
+  <p class="ligne">Prononcé via. Il signifie soleil en baoulé.</p>
+  <div class="actions">
+    <a class="btn or" href="tel:+2250544043838" aria-label="Appeler le Palais Wia pour réserver">Réserver</a>
+    <a class="btn" href="https://palaiswia.com/chambres-suites/" target="_blank" rel="noopener">Chambres et suites</a>
+  </div>
+</section>
+<p class="concept">Concept Studio Web 3D pour Palais Wia</p>
+<noscript><style>#scene,#son{display:none}.fin.off{visibility:visible}.voile,.fin::before{opacity:1}</style><picture><source media="(min-aspect-ratio: 4/5)" srcset="assets/aube-paysage.jpg"><img class="still" src="assets/aube-portrait.jpg" alt="Le Palais Wia côté jardin à l’aube, le soleil à moitié sorti du toit de l’arche." width="780" height="1688"></picture></noscript>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
