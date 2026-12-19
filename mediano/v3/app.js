@@ -48,13 +48,18 @@ bSon.addEventListener('click', () => { const on = bSon.getAttribute('aria-presse
 const vibre = m => { try { if (entendu || navigator.userActivation?.hasBeenActive) navigator.vibrate?.(m); } catch (_) {} };
 
 /* ---------- the film: one piece for each notch, then the sunrise. The camera never moves, so each piece starts on the image where the one before it stopped; it plays once and settles on its last image, which is also the still ---------- */
-const CLIPS = [1, 2, 3, 4, 5, 6, 7], film = {}, ici = new Uint8Array(8); let noirs = 0;                  // noirs: -1 once a film's image has been seen on the graphics card, 3 when three in a row came out black: then the stills do the work
+const CLIPS = [1, 2, 3, 4, 5, 6, 7], film = {}, ici = new Uint8Array(8), sale = new Uint8Array(8); let noirs = 0;                  // noirs: -1 once a film's image has been seen on the graphics card, 3 when three in a row came out black: then the stills do the work. sale: this step's picture on the card is not its finished one
+/* a quick hand gets ahead of the film. When the line brings its piece within three seconds, the room stays in half-light until it is there, then the light comes up and it plays. On a slower line, or if it does not come, the finished step is shown */
+const promis = new Set(), KO = [0, 94, 238, 542, 135, 317, 217, 352, 156, 95]; let att = 0, attT = 0, clin = 0, vain = false, cours = 0, coursT = 0, debit = 0, devant = 0;      // KO: the weight of each piece, then of the lamp's angles and of the stills (65 KB less: a still and a sound are added to each). cours: what is on its way. devant: what else comes before the first piece. debit: the line, in KB a second. vain: the last wait was for nothing
+function bientot(k) { if (vain || !promis.has(k)) return false; if (!debit) return true; const fait = cours ? debit * (performance.now() - coursT) / 1000 : 0; return ((cours && cours !== k ? Math.max(0, KO[cours] + 65 - fait) : 0) + devant + KO[k] + 25 - (cours === k ? fait : 0)) / debit < 2.7; }
+function montrer(k) { if (att === k) att = 0; if (!S || !im.sc[k]) return; if (q === 0 && !calme.matches && lum > .1 && k === borne(Math.round(Math.abs(a) / CRAN), 0, 6)) clin = k; else { S.scene(k, im.sc[k]); sale[k] = 0; } reveil(); }      // the finished step. In view, the picture changes in the dark of a blink
 function lancer(k) {
-  const f = film[k]; if (!f || calme.matches || noirs > 2) return; const v = f.v, n = ++f.n; f.on = f.sale = 1; f.neuf = f.vu = 0; f.t0 = T; S.scene(k, im.sc[k - 1] || im.sc[k]); try { v.currentTime = 0; } catch (_) {}
-  const p = v.play(); if (p) p.then(() => { f.non = 0; f.ok = 1; if (n === f.n) bander(k); }, () => { if (n === f.n) { f.on = 0; f.non = 1; if (im.sc[k]) S?.scene(k, im.sc[k]); } });       // a phone saving its battery may refuse: the still takes its place
+  const f = film[k]; att = clin = 0; if (calme.matches || noirs > 2) return; if (!f) { if (k < 7 && bientot(k)) { att = k; attT = performance.now(); sale[k] = 1; S.scene(k, im.sc[k - 1] || im.sc[0]); } return; }
+  const v = f.v, n = ++f.n; f.on = sale[k] = 1; f.neuf = f.vu = 0; f.t0 = T; S.scene(k, im.sc[k - 1] || im.sc[k]); try { v.currentTime = 0; } catch (_) {}
+  const p = v.play(); if (p) p.then(() => { f.non = 0; f.ok = 1; if (n === f.n) bander(k); }, () => { if (n === f.n) { f.on = 0; f.non = 1; montrer(k); } });       // a phone saving its battery may refuse: the still takes its place
   if (f.rv) { setTimeout(() => { if (f.on && n === f.n && !f.vu && !v.paused) { f.rv = 0; reveil(); } }, 900); const suite = () => { if (!f.on || n !== f.n) return; f.neuf = f.vu = 1; reveil(); v.requestVideoFrameCallback(suite); }; v.requestVideoFrameCallback(suite); }
 }
-function ranger(k) { const f = film[k]; if (!f) return; f.on = 0; f.n++; f.v.pause(); if (bande?.k === k) taire(); if (f.sale && S && im.sc[k]) S.scene(k, im.sc[k]); f.sale = f.neuf = 0; }
+function ranger(k) { if (att === k) att = 0; if (clin === k) clin = 0; const f = film[k]; if (f) { f.on = f.neuf = 0; f.n++; f.v.pause(); if (bande?.k === k) taire(); } if (sale[k] && S && im.sc[k]) { S.scene(k, im.sc[k]); sale[k] = 0; } }
 function projeter(x) {
   for (const k of CLIPS) { const d = k - x;
     if (k < 7 ? Math.abs(d) > .97 : q === 0) { if (ici[k]) { ici[k] = 0; ranger(k); } } else if (!ici[k] && (k === 7 || Math.abs(d) < .62)) { ici[k] = 1; if (mode !== 'retour' && (d > 0 || k === 7)) lancer(k); }       // forwards the step happens; backwards, or on the way back to the start, it is simply there
@@ -66,7 +71,7 @@ const court = k => film[k]?.on && !film[k].v.ended, tourne = () => CLIPS.some(k 
 
 /* ---------- call-outs: a thin chalk line runs to the thing, its name comes after it. They wait until the thing is in its place ---------- */
 const notes = [...document.querySelectorAll('.note')].map(g => ({ g, k: +g.dataset.k, des: +g.dataset.des, la: false }));
-function noter(x) { for (const n of notes) { const f = film[n.k], la = q === 0 && mode !== 'retour' && Math.abs(x - n.k) < .16 && (!f?.on || f.v.currentTime > n.des || f.v.ended); if (la !== n.la) n.g.classList.toggle('la', n.la = la); } }
+function noter(x) { for (const n of notes) { const f = film[n.k], la = q === 0 && mode !== 'retour' && att !== n.k && clin !== n.k && Math.abs(x - n.k) < .16 && (!f?.on || f.v.currentTime > n.des || f.v.ended); if (la !== n.la) n.g.classList.toggle('la', n.la = la); } }
 
 /* ---------- the dial ---------- */
 let dernier = -9;                                                // when the last notch was crossed
@@ -103,26 +108,28 @@ function pas(dt) {
   let lampes = 0; const age = T - debut, veille = calme.matches ? 1 : lisse(.25, 1.5, age);
   for (let i = 0; i < 6; i++) { const o = (a < -.02 ? ENVERS : ORDRE)[i], c = o < N ? 1 : N === 0 && o === 0 ? .46 * veille : 0; lv[i] += (c - lv[i]) * (1 - Math.exp(-dt / (c > lv[i] ? .06 : .11))); lampes = Math.max(lampes, Math.abs(c - lv[i])); }
   noir += ((mode === 'retour' && q > 0 ? lisse(.05, .45, q) : .34 + .66 * veille) - noir) * (1 - Math.exp(-dt / .09));
-  { const f = Math.abs(x - borne(Math.round(x), 0, 6)), c = 1 - .95 * lisse(.08, .40, f); lum += (c - lum) * (1 - Math.exp(-dt / (c > lum ? .17 : .035))); lampes = Math.max(lampes, Math.abs(c - lum)); }        // the light falls at once and comes back like a breath
+  if (att) { const k = att, f = film[k] && noirs < 3; if (f) lancer(k); else if (film[k] || !promis.has(k) || performance.now() - attT > 3500) { vain = !film[k] && promis.has(k); montrer(k); } if (!att && mode === 'verrou') verrou = f ? T : T - 1.2; }
+  { const f = Math.abs(x - borne(Math.round(x), 0, 6)), c = clin ? 0 : (1 - .95 * lisse(.08, .40, f)) * (att ? .26 : 1); lum += (c - lum) * (1 - Math.exp(-dt / (c > lum ? .17 : .035))); lampes = Math.max(lampes, Math.abs(c - lum)); if (clin && lum < .08) { S.scene(clin, im.sc[clin]); sale[clin] = clin = 0; } }        // the light falls at once and comes back like a breath
   /* the end: the technician has closed the panel; the lamp goes up, the day comes in */
-  if (mode === 'verrou' && q < 1 && (calme.matches || !film[6] ? T - verrou > 3.1 : T - verrou > 2 && !court(6) || T - verrou > 9)) {
+  if (mode === 'verrou' && q < 1 && !att && !clin && (q > 0 || film[7] || !bientot(7) || T - verrou > 9) && (calme.matches || !film[6] ? T - verrou > 3.1 : T - verrou > 2 && !court(6) || T - verrou > 9)) {
     if (im.sc[7]) { if (q === 0) ouvre(); if (calme.matches) { if (!pas.coupe) { pas.coupe = true; vue.classList.add('flash'); setTimeout(() => { q = 1; pas.coupe = false; vue.classList.remove('flash'); reveil(); }, 240); } } else q = Math.min(1, q + dt / 5.2); }
     else if (T - verrou > 9) { im.sc[7] = im.sc[6] || im.sc[0]; S.scene(7, im.sc[7]); }                        // the last picture did not come: the room stays as it is, and the last words are there all the same
   } else if (mode === 'retour') q = Math.max(0, q - dt / .9);
   scn.classList.toggle('leve', q > .01 && mode === 'verrou'); if (q > .4827 && mode === 'verrou') fermer(true);
   if (mode === 'libre' && !guideA && N > 0 && N < 6 && T - touche > 9 && !court(N)) montrerGuide(true);
-  return pid !== null || mode === 'touche' || mode === 'retour' || (mode === 'verrou' && q < 1) || Math.abs(om) > .004 || Math.abs(Math.sin(TAU * a / CRAN)) > .02 || Math.abs(swv) > .0006 || Math.abs(sw) > .0005 || age < 2 || lampes > .004;
+  return pid !== null || att || clin || mode === 'touche' || mode === 'retour' || (mode === 'verrou' && q < 1) || Math.abs(om) > .004 || Math.abs(Math.sin(TAU * a / CRAN)) > .02 || Math.abs(swv) > .0006 || Math.abs(sw) > .0005 || age < 2 || lampes > .004;
 }
 function fermer(on) { if (bloc.classList.contains('la') === on) return; bloc.classList.toggle('la', on); scn.classList.toggle('fini', on); bloc.inert = !on; vue.style.cursor = on ? 'default' : ''; if (on) { const v = 'La salle d’opération terminée, le jour se lève.'; dit.textContent = v + ' Clé en main. ' + $('.dit').textContent; vue.setAttribute('aria-valuetext', v); } }
 
 /* ---------- the loop: asleep when nothing moves; a shot that plays wakes it for each of its images ---------- */
-const temps = []; let mesure = 0, plein = 1, assez = false, autre = false;
+const temps = []; let mesure = 0, plein = 1, assez = false, autre = false, net = false;
 function image(t) {
   raf = 0; if (document.hidden || !S) { avant = 0; return; }
   const brut = avant ? (t - avant) / 1000 : 1 / 60; avant = t; const actif = pas(Math.min(brut, .05)), x = Math.min(6, Math.abs(a) / CRAN);
   if (autre) { autre = false; S.size(W, H, dpr); }                                  // a new size empties the canvas: it is set right before a picture is drawn, never after
+  if (!net && Math.abs(a) > .004) { net = true; if (T - debut < 1) { vue.style.transition = 'none'; setTimeout(() => { vue.style.transition = ''; }, 900); } }       // a hand quicker than the fade of the first picture: no second lamp behind the one that turns
   projeter(x); noter(x); rouler(q > 0 ? 6 + Math.min(1, q * 5) : x);
-  S.draw({ x, q, a, sw, lv, lift: (S.lay.y + S.lay.e) * lisse(.03, .56, q), T: calme.matches ? 4 : T, calme: calme.matches, souffle: noir, lum, mur: murs(q > 0 ? 7 : Math.round(x)), pose: S.depart ? borne((T - debut - .45) / .9, 0, 1) : 1, trace: q > 0 || N > 4 || (N === 4 && (!film[4]?.on || film[4].v.currentTime > 2.7 || film[4].v.ended)) });
+  S.draw({ x, q, a, sw, lv, lift: (S.lay.y + S.lay.e) * lisse(.03, .56, q), T: calme.matches ? 4 : T, calme: calme.matches, souffle: noir, lum, mur: murs(q > 0 ? 7 : Math.round(x)), pose: S.depart ? borne((T - debut - .45) / .9, 0, 1) : 1, trace: q > 0 || N > 4 || (N === 4 && att !== 4 && (!film[4]?.on || film[4].v.currentTime > 2.7 || film[4].v.ended)) });
   if (actif && brut < .2 && !assez) {                                           // a slower phone gets fewer pixels, never fewer gestures
     temps.push(brut); if (temps.length > 26) { temps.sort((x, y) => x - y); const m = temps[13]; temps.length = 0;
       if (mesure && m > mesure * .9) { assez = true; dpr = plein; autre = true; }       // it did not help: the pace is the phone's own (low power mode), give the pixels back
@@ -190,24 +197,28 @@ function taille() {
 const charger = u => new Promise((r, e) => { const i = new Image(); i.onload = () => r(i); i.onerror = e; i.src = 'v3/' + u; }), FORME = () => innerWidth / innerHeight < .9 ? '' : 'L';
 async function obstine(u) { for (let essai = 0; ; essai++) try { const i = await charger(u + (essai ? '?' + essai : '')); await i.decode?.().catch(() => {}); return i; } catch (e) { if (essai > 1) throw e; await pause(800 + essai * 1600); } }          // three tries
 let forme = null, serie = 0;
-async function habiller() {                                      // the stills of this screen's shape, the lamp's other angles, then the film and its sound, one piece after the other
+async function habiller() {                                      // the first still of this screen's shape, the lamp's other angles, then the film, piece after piece, each with its still and its sound: the one the hand is about to ask for goes first. On a slow line, all the stills before anything else
   const p = S.lay.up ? '' : 'L'; if (p === forme) return; const premiere = forme === null; forme = p; const moi = ++serie;
   for (const k in film) { const f = film[k]; f.on = 0; f.n++; f.v.pause(); f.v.remove(); URL.revokeObjectURL(f.u); delete film[k]; }
-  const still = async k => { if (premiere && im.sc[k]) return; try { const i = await obstine(p + k + '.webp'); if (moi !== serie) return; im.sc[k] = i; if (S && !film[k]?.on) S.scene(k, i); reveil(); } catch (_) {} };
-  await still(1); if (premiere) await Promise.all([1, 5, 2, 4, 3].map(async n => { try { const [x, y] = await Promise.all(['a', 'b'].map(c => obstine(`t${n}${c}.webp`))); im.l[`t${n}b`] = y; im.l[`t${n}a`] = x; if (S) { S.lampe(`t${n}b`, y); S.lampe(`t${n}a`, x); } reveil(); } catch (_) {} }));
-  const c = navigator.connection, leger = calme.matches || c?.saveData || /2g/.test(c?.effectiveType || ''); if (leger) { await Promise.all([2, 3, 4, 5, 6, 7].map(still)); return; }
-  const morceau = async k => { try {
-    const r = await fetch(`v3/${p}${k}.mp4`); if (!r.ok) return; const b = await r.blob(); if (moi !== serie) return;
+  const c = navigator.connection, leger = calme.matches || c?.saveData || /2g/.test(c?.effectiveType || ''); promis.clear(); att = clin = cours = 0; if (!leger) CLIPS.forEach(k => promis.add(k));
+  let rang = Promise.resolve(); const still = async k => { if (premiere && im.sc[k]) return; try { const i = await obstine(p + k + '.webp'); await (rang = rang.then(() => pause(40))); if (moi !== serie) return; const neuve = !im.sc[k]; im.sc[k] = i; if (!film[k]?.on && att !== k) neuve || sale[k] ? montrer(k) : S?.scene(k, i); reveil(); } catch (_) {} };      // one at a time on the graphics card
+  const mesurer = () => { const l = performance.getEntriesByType('resource').filter(e => e.startTime > coursT - 9 && e.encodedBodySize && e.name.includes('/v3/')); if (l.length) debit = l.reduce((s, e) => s + e.encodedBodySize, 0) / 1.024 / Math.max(20, Math.max(...l.map(e => e.responseEnd)) - Math.min(...l.map(e => e.responseStart))); };
+  const passer = async (n, quoi) => { cours = n; coursT = performance.now(); devant = Math.max(0, devant - KO[n] - 65); await Promise.all(quoi()); if (moi !== serie) return; mesurer(); cours = 0; };
+  mesurer(); const lent = leger || (debit && debit < 130); devant = (premiere ? 221 : 0) + (lent ? 160 : 0); await still(N || 1); if (lent) await passer(9, () => CLIPS.map(still)); if (premiere) await passer(8, () => [1, 5, 2, 4, 3].map(async n => { try { const [x, y] = await Promise.all(['a', 'b'].map(c => obstine(`t${n}${c}.webp`))); im.l[`t${n}b`] = y; im.l[`t${n}a`] = x; if (S) { S.lampe(`t${n}b`, y); S.lampe(`t${n}a`, x); } reveil(); } catch (_) {} }));
+  if (leger) return;
+  const morceau = async k => { const stop = new AbortController(), fin = setTimeout(() => stop.abort(), Math.max(12e3, 4e3 * KO[k] / (debit || 60))); cours = k; coursT = performance.now(); try {       // a server that no longer answers does not keep the other pieces waiting
+    const r = await fetch(`v3/${p}${k}.mp4`, { signal: stop.signal }), b = r.ok && await r.blob(); if (moi !== serie || !b) return; mesurer();
     const v = document.createElement('video'), u = URL.createObjectURL(b.type.startsWith('video') ? b : new Blob([b], { type: 'video/mp4' })); v.muted = v.defaultMuted = v.playsInline = true; ['muted', 'playsinline', 'aria-hidden', 'disableremoteplayback'].forEach(n => v.setAttribute(n, n === 'aria-hidden' ? 'true' : '')); v.tabIndex = -1; v.className = 'plan'; v.preload = 'auto'; v.src = u; scn.append(v); v.load();
-    await Promise.race([new Promise(r => v.addEventListener('loadeddata', r, { once: true })), pause(4000)]); if (moi !== serie) { v.remove(); URL.revokeObjectURL(u); return; } film[k] = { v, u, n: 0, rv: !!v.requestVideoFrameCallback };
-    if (!piste[k]) { const s = await fetch(`v3/${k}.m4a`); if (s.ok) { piste[k] = { brut: await s.arrayBuffer() }; decoder(k); } }
-  } catch (_) {} };
-  for (const k of CLIPS) { if (moi !== serie) return; await Promise.all([still(k), morceau(k)]); }
+    await Promise.race([new Promise(r => v.addEventListener('loadeddata', r, { once: true })), pause(1200)]); if (moi !== serie) { v.remove(); URL.revokeObjectURL(u); return; } film[k] = { v, u, n: 0, rv: !!v.requestVideoFrameCallback }; vain = false;
+  } catch (_) {} finally { clearTimeout(fin); if (moi === serie) promis.delete(k); } };
+  const voix = async k => { if (!piste[k]) try { const s = await fetch(`v3/${k}.m4a`); if (s.ok) { piste[k] = { brut: await s.arrayBuffer() }; decoder(k); } } catch (_) {} }, tard = [];
+  for (const reste = [...CLIPS]; reste.length;) { const k = reste.splice(Math.max(0, reste.findIndex(k => k >= (att || N + 1))), 1)[0]; await Promise.all([still(k), morceau(k)]); if (moi !== serie) return; if (N > k || (att && att !== k)) tard.push(k); else await voix(k); cours = 0; }       // the sound of a step already left comes last
+  for (const k of tard) await voix(k);
 }
 /* the picture shown before the 3D: where it holds the film (x, y, width), the lamp's unit and its height, in parts of its own width. Written by design/tools/v3/repos.mjs */
 const REPOS = { 'repos': [0, 0.0787, 1, 0.4932, 0.6267], 'repos-long': [-0.06, 0.1899, 1.12, 0.4944, 0.8311], 'repos-court': [0, -0.0414, 1, 0.4113, 0.5455], 'repos-tab': [0, -0.1803, 1, 0.3674, 0.4274], 'repos-tab2': [0, -0.1228, 1, 0.3965, 0.4711], 'repos-43': [0.2426, -0.0984, 0.5149, 0.2767, 0.1729], 'repos-large': [0.3119, -0.0719, 0.3762, 0.2022, 0.1263], 'repos-couche': [0.3172, -0.0997, 0.3656, 0.1706, 0.1053] };
 function depuis() { const i = $('.fond img'), c = i && REPOS[i.currentSrc.split('/').pop().split('.')[0]], r = i?.getBoundingClientRect(); if (!c || !i.naturalWidth) return null; const l = r.width; return { film: [r.left + c[0] * l, r.top + c[1] * l, c[2] * l, c[2] * l * 16 / 9], e: c[3] * l, x: r.left + l / 2, y: r.top + c[4] * l }; }
-function monter() { S = window.makeScene(vue, im); if (!S) return false; im.sc.forEach((i, k) => S.scene(k, i)); for (const k in film) film[k].sale = 0; return true; }
+function monter() { S = window.makeScene(vue, im); if (!S) return false; im.sc.forEach((i, k) => S.scene(k, i)); sale.fill(0); att = clin = 0; return true; }
 async function partir() {
   try {
     const t = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: false }); if (!t) return fixe(); t.getExtension('WEBGL_lose_context')?.loseContext();
