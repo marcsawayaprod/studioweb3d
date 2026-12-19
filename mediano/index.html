@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mediano, projets hospitaliers clés en main à Abidjan</title>
+<meta name="description" content="Tournez la lampe, l’hôpital se construit.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05070B">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Mediano">
+<meta property="og:description" content="Tournez la lampe, l’hôpital se construit.">
+<meta property="og:url" content="https://studioweb3d.com/mediano/">
+<meta property="og:image" content="https://studioweb3d.com/mediano/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Une lampe de bloc opératoire éclaire un hôpital vu du ciel.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070B'/%3E%3Cg fill='%23F4F7FA'%3E%3Cellipse cx='16' cy='7' rx='2.800' ry='2'/%3E%3Cellipse cx='23' cy='10' rx='2.800' ry='2'/%3E%3Cellipse cx='26' cy='16' rx='2.800' ry='2'/%3E%3Cellipse cx='23' cy='22' rx='2.800' ry='2'/%3E%3Cellipse cx='16' cy='25' rx='2.800' ry='2'/%3E%3Cellipse cx='9' cy='22' rx='2.800' ry='2'/%3E%3Cellipse cx='6' cy='16' rx='2.800' ry='2'/%3E%3Cellipse cx='9' cy='10' rx='2.800' ry='2'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preload" href="assets/m100.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/m400.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+document.documentElement.className = 'js';
+/* the page without 3D: the lamp, the six steps in pictures and the last lines. Called when the 3D cannot run, when one of our files does not arrive, and after 15 s without a start */
+function fixe() { const d = document; if (window.enroute === 2 || d.documentElement.classList.contains('fixe')) return; d.documentElement.classList.add('fixe'); d.querySelector('.bloc').inert = false; d.querySelectorAll('.etapes li').forEach((l, k) => { const i = new Image(720, 960); i.loading = 'lazy'; i.alt = l.dataset.vue; i.src = 'assets/' + (k + 1) + '.webp'; l.prepend(i); }); }
+setTimeout(() => window.enroute === 2 || fixe(), 15000);
+</script>
+<style>
+/* one family, seven weights, one for each step (IBM Plex Sans, SIL Open Font License, cut down to the letters used) */
+@font-face { font-family: 'M'; font-weight: 100; src: url(assets/m100.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'M'; font-weight: 200; src: url(assets/m200.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'M'; font-weight: 300; src: url(assets/m300.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'M'; font-weight: 400; src: url(assets/m400.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'M'; font-weight: 500; src: url(assets/m500.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'M'; font-weight: 600; src: url(assets/m600.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'M'; font-weight: 700; src: url(assets/m700.woff2) format('woff2'); font-display: swap; }
+:root { color-scheme: dark; accent-color: #1858A8;
+  --blanc: #F4F7FA; --voix: #BCC6D1; --nuit: #05070B; --encre: #0E2744; --bleu: #1858A8; --jour: #F7F8F9;
+  --marge: 20px; --t1: 13px; --t2: 15px; --t3: min(18px, 4.6vw); --t4: 22px; --grand: min(calc((100vw - 2 * var(--marge)) / 4.2), 17vh); --titre: min(calc((100vw - 2 * var(--marge)) / 5.3), 12vh);
+  --pose: cubic-bezier(.16, .84, .3, 1); --bref: .16s; --court: .3s; --moyen: .5s; --long: .9s;
+}
+*, ::before, ::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--nuit); }
+body { color: var(--blanc); font: 400 var(--t3)/1.32 'M', 'Helvetica Neue', Roboto, Arial, sans-serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--blanc); color: var(--nuit); }
+h1, h2, p, ol { margin: 0; padding: 0; font: inherit; }
+button, a { font: inherit; color: inherit; text-decoration: none; background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+.lu { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+
+.scene { --g: max(var(--marge), env(safe-area-inset-left, 0px)); --d: max(var(--marge), env(safe-area-inset-right, 0px)); --h: max(14px, env(safe-area-inset-top, 0px)); --b: max(22px, env(safe-area-inset-bottom, 0px)); position: fixed; inset: 0; overflow: hidden; background: var(--nuit); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background-color var(--court) linear; }
+.scene.fini { background: var(--jour); color: var(--encre); }
+/* the still shown before the 3D: the lamp at rest, at the very place where the canvas draws it (scene.js, layout). One pixel short of the screen: a picture that fills it is not counted as the first one */
+.fond { position: absolute; inset: 0 0 1px; overflow: hidden; background: #000; } .fond img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene.fini .fond { visibility: hidden; }
+#vue { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; touch-action: none; outline: none; cursor: grab; transition: opacity var(--moyen) linear; }
+#vue.la { opacity: 1; } #vue.prise { cursor: grabbing; }
+#vue:focus-visible { outline: 2px solid var(--blanc); outline-offset: -6px; } .fini #vue:focus-visible { outline-color: var(--encre); }
+#vue.flash { transition-duration: var(--court); opacity: 0; }
+.plan { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: .01; pointer-events: none; }
+
+.nom, .son { z-index: 1; }
+.nom { position: absolute; left: var(--g); top: var(--h); font-weight: 600; font-size: var(--t4); line-height: 26px; letter-spacing: -.02em; pointer-events: none; }
+.nom span { display: block; font-weight: 400; font-size: var(--t1); line-height: 17px; letter-spacing: 0; color: var(--voix); transition: opacity var(--court) linear; } .nom .ou { margin-top: -17px; opacity: 0; color: var(--encre); }
+.fini .nom .quoi { opacity: 0; } .fini .nom .ou { opacity: 1; }
+.son { position: absolute; right: calc(var(--d) - 12px); top: calc(var(--h) - 11px); min-width: 64px; height: 48px; padding: 0 12px; text-align: right; font-size: var(--t2); }
+.son::after { content: ''; display: inline-block; width: 9px; height: 9px; margin-left: 8px; border-radius: 50%; border: 1.5px solid currentColor; vertical-align: .04em; }
+.son[aria-pressed=true]::after { background: currentColor; }
+
+/* the verb of each step, on a drum that turns with the dial; its line under it */
+.mot { position: absolute; left: var(--g); right: var(--d); bottom: var(--b); height: 0; perspective: 640px; perspective-origin: 30% -60px; pointer-events: none; }
+.mot > div { position: absolute; left: 0; bottom: 0; right: 0; }
+.mot b { display: block; font-weight: var(--poids); font-size: var(--grand); line-height: 1; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; transform-origin: 0 50%; will-change: transform, opacity; }
+.mot p { margin-top: calc(var(--grand) * .10); white-space: nowrap; }
+
+/* the guide: a fingertip carries the near rim of the dial */
+.guide { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: 0; transition: opacity var(--court) linear; }
+.guide.la { opacity: 1; transition-duration: var(--moyen); }
+.arc { fill: none; stroke: var(--blanc); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1 1.4; }
+.doigt { fill: rgba(244, 247, 250, .30); stroke: var(--blanc); stroke-width: 2; }
+
+/* the end: dark letters in the light */
+.bloc { position: absolute; inset: 0; pointer-events: none; visibility: hidden; opacity: 0; color: var(--encre); transition: opacity var(--court) linear, visibility 0s var(--court); }
+.bloc.la { visibility: visible; opacity: 1; transition: opacity var(--long) linear; }
+.dire { position: absolute; left: var(--g); right: var(--d); top: calc(var(--h) + 64px); }
+.dire h2 { font-weight: 700; font-size: var(--titre); line-height: 1; letter-spacing: -.045em; margin-left: -.05em; white-space: nowrap; }
+.dit { margin-top: 10px; max-width: 24em; font-size: min(17px, 4.4vw); text-wrap: pretty; }
+.faire { position: absolute; left: var(--g); right: var(--d); bottom: max(12px, env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr auto; gap: 0 10px; }
+.faire > * { pointer-events: none; } .la .faire > a, .la .faire > button { pointer-events: auto; }
+.faire a, .faire button { display: flex; align-items: center; justify-content: center; min-height: 54px; font-weight: 600; font-size: 17px; }
+.faire a { background: var(--bleu); color: var(--blanc); } .faire a:active { background: var(--encre); } .faire button { padding: 0 20px; background: var(--jour); color: var(--encre); }
+.faire :focus-visible { outline-color: var(--encre); outline-offset: 3px; }
+.signe { grid-column: 1 / -1; margin-top: 9px; font-size: var(--t1); line-height: 1.3; }
+
+.etapes { display: none; }
+@media (min-aspect-ratio: 9/10) {
+  :root { --marge: clamp(32px, 4vw, 84px); --t1: clamp(14px, 1vw, 20px); --t2: clamp(16px, 1.1vw, 22px); --t3: clamp(19px, 1.5vw, 30px); --t4: clamp(24px, 1.75vw, 36px); --grand: min(9.6vw, 21vh); --titre: min(6.4vw, 14vh); }
+  .fond img { left: 61%; right: auto; width: auto; height: 100%; max-width: none; transform: translateX(-61%); }
+  .scene { --h: max(26px, env(safe-area-inset-top, 0px)); --b: max(40px, env(safe-area-inset-bottom, 0px)); }
+  .nom { line-height: 1.25; } .nom span { line-height: 1.4; font-size: var(--t2); } .nom .ou { margin-top: -1.4em; }
+  .dire { top: 24vh; right: auto; width: 38vw; } .dit { margin-top: 1.1vh; max-width: 21em; font-size: var(--t3); }
+  .faire { top: 63vh; bottom: auto; right: auto; width: max-content; gap: 0 14px; } .faire a, .faire button { min-height: clamp(54px, 4vw, 76px); padding: 0 1.7em; font-size: var(--t3); } .faire button { background: none; }
+  .signe { margin-top: 16px; }
+}
+@media (min-aspect-ratio: 9/10) and (max-height: 480px) {
+  :root { --marge: 20px; --t1: 12px; --t2: 13px; --t3: 16px; --t4: 20px; } .scene { --h: max(12px, env(safe-area-inset-top, 0px)); --b: max(16px, env(safe-area-inset-bottom, 0px)); } .dire { top: 19vh; width: 44vw; } .faire { top: 62vh; } .faire a, .faire button { min-height: 46px; padding: 0 18px; } .signe { margin-top: 8px; }
+}
+@media (min-width: 640px) and (max-aspect-ratio: 9/10) {
+  :root { --marge: 36px; --t1: 18px; --t2: 20px; --t3: 26px; --t4: 32px; } .nom { line-height: 38px; } .nom span { line-height: 24px; } .nom .ou { margin-top: -24px; } .scene { --h: max(26px, env(safe-area-inset-top, 0px)); --b: max(34px, env(safe-area-inset-bottom, 0px)); }
+  .dire { top: calc(var(--h) + 96px); } .dit { font-size: 26px; } .faire { bottom: 26px; } .signe { font-size: 16px; } .faire a, .faire button { min-height: 76px; font-size: 24px; padding: 0 32px; }
+}
+/* a squat upright screen: the line under the name lies on the lamp, so it is whiter; the last picture is cut through the dark wheels, so the floor goes up into the light under the signature */
+@media (min-aspect-ratio: 60/100) and (max-aspect-ratio: 9/10) { .nom .quoi { color: var(--blanc); } .scene:not(.fini) .nom { text-shadow: 0 0 7px rgba(5, 7, 11, .7); }
+  html.js:not(.fixe) .bloc::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--jour) 5vh, rgba(247, 248, 249, 0) 17vh); } }
+@media (min-aspect-ratio: 60/100) and (max-aspect-ratio: 9/10) and (max-height: 610px) { html.js:not(.fixe) .bloc::before { background: linear-gradient(to top, var(--jour) 5vh, rgba(247, 248, 249, 0) 17vh), linear-gradient(rgba(247, 248, 249, .62) 34vh, rgba(247, 248, 249, 0) 48vh); } }
+/* a very narrow window, or a page enlarged twice */
+@media (max-width: 300px) { :root { --marge: 14px; } .nom span { white-space: nowrap; font-size: min(13px, 5.6vw); } .mot p { white-space: normal; } .faire { grid-template-columns: 1fr; } .faire button { min-height: 44px; } .signe { margin-top: 4px; } }
+@media (prefers-reduced-motion: reduce) { .scene, .nom span, .bloc, .bloc.la { transition-duration: .01s; } .arc { stroke-dasharray: none; } }
+
+/* without script, without WebGL: the lamp, the six steps in pictures, the last lines */
+html:not(.js), html:not(.js) body, .fixe, .fixe body { height: auto; overflow: auto; overscroll-behavior: auto; }
+html:not(.js) .scene, .fixe .scene { position: relative; inset: auto; overflow: visible; background: none; user-select: auto; -webkit-user-select: auto; }
+html:not(.js) .fond, .fixe .fond { position: relative; height: 62vh; } html:not(.js) .fond img, .fixe .fond img { position: static; transform: none; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+html:not(.js) .etapes, .fixe .etapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(300px, 30%)), 1fr)); gap: 44px 28px; list-style: none; padding: 34px var(--g) 64px; }
+.etapes img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; } .etapes h2 { margin-top: 12px; font-size: 44px; line-height: 1.08; letter-spacing: -.045em; font-weight: 700; } .etapes li:nth-child(1) h2 { font-weight: 200; } .etapes li:nth-child(2) h2 { font-weight: 300; } .etapes li:nth-child(3) h2 { font-weight: 400; } .etapes li:nth-child(4) h2 { font-weight: 500; } .etapes li:nth-child(5) h2 { font-weight: 600; } .etapes p { color: var(--voix); }
+html:not(.js) .bloc, .fixe .bloc { position: static; visibility: visible; opacity: 1; pointer-events: auto; display: flex; flex-direction: column; justify-content: space-between; min-height: 178vw; padding: 40px var(--g) 20px; background: var(--jour) url(assets/7.webp) 50% 100%/100% auto no-repeat; }
+@media (min-aspect-ratio: 9/10) { html:not(.js) .bloc, .fixe .bloc { min-height: 56.2vw; padding: 9vw var(--g) 4vw; background-image: url(assets/L7.webp); } }
+html:not(.js) .etapes li::before { content: ''; display: block; aspect-ratio: 1; background: 50% 50%/cover; } html:not(.js) .etapes li:nth-child(1)::before { background-image: url(assets/1.webp); } html:not(.js) .etapes li:nth-child(2)::before { background-image: url(assets/2.webp); } html:not(.js) .etapes li:nth-child(3)::before { background-image: url(assets/3.webp); } html:not(.js) .etapes li:nth-child(4)::before { background-image: url(assets/4.webp); } html:not(.js) .etapes li:nth-child(5)::before { background-image: url(assets/5.webp); } html:not(.js) .etapes li:nth-child(6)::before { background-image: url(assets/6.webp); } html:not(.js) :is(.dire, .faire), .fixe :is(.dire, .faire) { position: static; width: auto; max-width: 560px; } html:not(.js) .faire, .fixe .faire { margin-top: 30px; } html:not(.js) .faire a, .fixe .faire a { pointer-events: auto; }
+html:not(.js) :is(#vue, .son, .mot, .guide, .refaire), .fixe :is(#vue, .son, .mot, .guide, .refaire) { display: none; }
+</style>
+</head>
+<body>
+<main class="scene">
+  <picture class="fond"><source media="(min-aspect-ratio: 148/100)" srcset="assets/repos-large.webp"><source media="(min-aspect-ratio: 9/10)" srcset="assets/repos-43.webp"><source media="(min-aspect-ratio: 77/100)" srcset="assets/repos-tab.webp"><source media="(min-aspect-ratio: 70/100)" srcset="assets/repos-tab2.webp"><source media="(min-aspect-ratio: 62/100)" srcset="assets/repos-court.webp"><source media="(max-aspect-ratio: 53/100)" srcset="assets/repos-long.webp"><img src="assets/repos.webp" width="780" height="1356" alt="" fetchpriority="high"></picture>
+<link rel="preload" href="assets/corps.webp" as="image">
+  <canvas id="vue" tabindex="0" role="slider" aria-label="Tourner la lampe" aria-describedby="aide" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-valuetext="Une lampe de bloc opératoire, en veille, au-dessus d’une grande feuille blanche."></canvas>
+  <p class="lu" id="aide">Flèches : tourner d’un cran. Entrée : cran suivant.</p>
+  <svg class="guide" aria-hidden="true"><path class="arc" pathLength="1"/><circle class="doigt" r="20"/></svg>
+  <h1 class="nom">Mediano <span class="quoi">Projets hospitaliers clés en main</span><span class="ou" aria-hidden="true">Zone 4, rue du Canal, Abidjan</span></h1>
+  <button class="son" type="button" aria-pressed="false">Son</button>
+  <div class="mot" aria-hidden="true"><div style="--poids:100"><b>Tournez</b><p>la lampe, et l’hôpital se construit.</p></div></div>
+  <ol class="etapes">
+    <li data-vue="Une main trace une première ligne sur une grande feuille blanche."><h2>Concevoir</h2><p>Tout commence par un plan.</p></li>
+    <li data-vue="Un hôpital vu du ciel, seul éclairé dans la nuit."><h2>Construire</h2><p>Le trait devient un mur.</p></li>
+    <li data-vue="Une grande caisse pend à la grue, un technicien la guide."><h2>Équiper</h2><p>Bloc opératoire, radiologie, maternité.</p></li>
+    <li data-vue="L’anneau d’un appareil d’imagerie, dans sa future salle."><h2>Installer</h2><p>Chaque appareil à sa place.</p></li>
+    <li data-vue="Deux mains règlent un microscope opératoire."><h2>Former</h2><p>Vos équipes les prennent en main.</p></li>
+    <li data-vue="Un technicien Mediano contrôle un grand appareil."><h2>Maintenir</h2><p>Et nous restons.</p></li>
+  </ol>
+  <section class="bloc" aria-label="Mediano">
+    <div class="dire"><h2>Clé en main.</h2><p class="dit">De la conception à la maintenance, un seul partenaire et aucune zone d’ombre.</p></div>
+    <div class="faire"><a href="tel:+2250700010001" aria-label="Parler d’un projet : appeler Mediano au +225 07 00 01 00 01">Parler d’un projet</a><button type="button" class="refaire">Refaire</button><p class="signe">Concept Studio Web 3D pour Mediano</p></div>
+  </section>
+  <p class="lu" role="status"></p>
+</main>
+<script src="assets/scene.js" defer onerror="fixe()"></script>
+<script src="assets/app.js" defer onerror="fixe()" onload="window.enroute || fixe()"></script>
+</body>
+</html>
